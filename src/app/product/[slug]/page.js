@@ -5,10 +5,10 @@ import Link from "next/link";
 import {
   ArrowLeft,
   CalendarHeart,
+  Crown,
   Heart,
   MapPin,
   MessageCircle,
-  Sparkles,
 } from "lucide-react";
 import EditorialImage from "@/components/EditorialImage";
 import ProductCard from "@/components/ProductCard";
@@ -107,7 +107,7 @@ export default function ProductDetailPage({ params }) {
             </h1>
 
             <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-gold-600/30 bg-ivory-50 px-3.5 py-1 text-xs font-medium text-maroon-800">
-              <Sparkles className="h-3.5 w-3.5 text-gold-600" />
+              <Crown className="h-3.5 w-3.5 text-gold-600" />
               <span>Available to View at Dhanpuri Showroom</span>
             </div>
 

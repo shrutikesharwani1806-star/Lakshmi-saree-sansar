@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, MapPin, Shirt, Sparkles } from "lucide-react";
+import { ArrowRight, Gem, MapPin, Shirt } from "lucide-react";
 import ClothCarouselRail from "@/components/home/ClothCarouselRail";
 import { STORE_INFO } from "@/data/catalog";
 
 export default function CraftsmanshipSection() {
   const pillars = [
     {
-      icon: Sparkles,
+      icon: Gem,
       title: "Detailed Embroidery",
       desc: "Rich zari, resham, mirror, and gotta patti accents across bridal and festive wear.",
     },

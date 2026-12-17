@@ -15,16 +15,18 @@ export async function ensureStoreConfig() {
     config = await StoreConfig.create({ key: "main" });
   }
   if (!config.railInitialized) {
-    const existingRailCount = await CustomItem.countDocuments({ kind: "rail" });
-    if (existingRailCount === 0) {
-      await CustomItem.insertMany(
-        DEFAULT_RAIL_CARDS.map((card, index) => ({
-          kind: "rail",
-          itemId: card.id,
-          payload: { ...card, order: index },
-          expiresAt: null,
-        }))
-      );
+    if (DEFAULT_RAIL_CARDS.length > 0) {
+      const existingRailCount = await CustomItem.countDocuments({ kind: "rail" });
+      if (existingRailCount === 0) {
+        await CustomItem.insertMany(
+          DEFAULT_RAIL_CARDS.map((card, index) => ({
+            kind: "rail",
+            itemId: card.id,
+            payload: { ...card, order: index },
+            expiresAt: null,
+          }))
+        );
+      }
     }
     config.railInitialized = true;
     await config.save();

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, MapPin, Shirt, Sparkles } from "lucide-react";
+import { ArrowRight, Crown, MapPin, Shirt } from "lucide-react";
 import ShowroomGallery from "@/components/our-story/ShowroomGallery";
 import OwnerIntroSection from "@/components/home/OwnerIntroSection";
 import { STORE_INFO } from "@/data/catalog";
@@ -39,7 +39,7 @@ export default function OurStoryPage() {
         {/* 3 Real Highlights */}
         <div className="mt-[6vh] grid grid-cols-1 gap-[3vw] md:grid-cols-3 md:gap-[2vw]">
           <div className="rounded-xl border border-maroon-800/15 bg-ivory-50 p-6">
-            <Sparkles className="h-5 w-5 text-gold-600" />
+            <Crown className="h-5 w-5 text-gold-600" />
             <h3 className="mt-3 font-serif text-xl font-semibold text-maroon-900">
               Bridal &amp; Festive Variety
             </h3>

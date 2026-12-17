@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, Sparkles } from "lucide-react";
+import { Camera, Crown } from "lucide-react";
 import { CONSTANT_SLOT_IDS } from "@/data/railDefaults";
 import { useStore } from "@/context/StoreContext";
 
@@ -55,7 +55,8 @@ export default function EditorialImage({
     src &&
       (src.startsWith("data:") ||
         src.startsWith("/uploads/") ||
-        src.startsWith("/api/media/"))
+        src.startsWith("/api/media/") ||
+        src.includes("res.cloudinary.com"))
   );
   const laptopWantsCover =
     Boolean(savedLaptopFocal && savedLaptopFocal !== "contain");
@@ -291,7 +292,7 @@ export default function EditorialImage({
               : "border-maroon-800/25 bg-ivory-50/70 text-maroon-800"
           }`}
         >
-          <Sparkles className="h-4 w-4" />
+          <Crown className="h-4 w-4" />
         </div>
         <p className="font-serif text-lg font-medium tracking-wide">
           {alt || MOTIF_TITLES[motif] || "Royal Couture"}

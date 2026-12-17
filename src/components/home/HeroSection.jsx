@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Award, Camera, MapPin, Sparkles } from "lucide-react";
+import { ArrowRight, Award, Camera, Crown, MapPin } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 
 function HeroTextContent() {
@@ -9,9 +9,8 @@ function HeroTextContent() {
     <>
       {/* Location Tag Pill */}
       <div className="inline-flex items-center gap-2 rounded-full border border-gold-400/35 bg-maroon-950/75 px-4 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-300 sm:text-[11px]">
-        <Sparkles className="h-3 w-3 text-gold-400" />
+        <Crown className="h-3 w-3 text-gold-400" />
         <span>Near NDC College, Dhanpuri</span>
-        <Sparkles className="h-3 w-3 text-gold-400" />
       </div>
 
       {/* Main Heading */}
@@ -49,7 +48,7 @@ function HeroTextContent() {
       {/* Bottom 3 Highlights Row */}
       <div className="mt-6 grid grid-cols-1 gap-3 border-t border-gold-400/20 pt-4 text-xs font-medium text-ivory-100/95 sm:grid-cols-3 sm:gap-4">
         <div className="flex items-center justify-center gap-2">
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-gold-300" />
+          <Crown className="h-3.5 w-3.5 shrink-0 text-gold-300" />
           <span>Traditional &amp; Bridal Collections</span>
         </div>
         <div className="flex items-center justify-center gap-2 border-gold-400/20 sm:border-l sm:pl-3">

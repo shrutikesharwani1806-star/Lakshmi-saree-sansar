@@ -65,7 +65,57 @@ export default function ClothCarouselRail() {
     setActiveIndex((prev) => (prev + delta + total) % total);
   };
 
-  if (total === 0) return null;
+  if (total === 0) {
+    return (
+      <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-gold-400/25 bg-gradient-to-b from-maroon-950 via-[#1b0806] to-maroon-950 p-6 text-center shadow-royal">
+        <div className="flex h-[220px] flex-col items-center justify-center sm:h-[270px]">
+          <p className="font-serif text-xl text-gold-300">Showroom Dress Timeline</p>
+          <p className="mt-1.5 max-w-xs text-xs text-ivory-200/75">
+            {isAdmin
+              ? "Upload & crop photos below to start the rotating dress timeline."
+              : "Live showroom highlights uploaded by our team will appear here."}
+          </p>
+          {isAdmin && (
+            <label className="mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-gold-400 px-4 py-2 text-xs font-semibold text-maroon-950 shadow-sm transition hover:bg-gold-300">
+              <Camera className="h-3.5 w-3.5" />
+              <Plus className="h-3 w-3 -ml-0.5" />
+              <span>Add Timeline Photo</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  handleQuickAddFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+                className="hidden"
+              />
+            </label>
+          )}
+        </div>
+        {cropModal && (
+          <ImageCropEditor
+            src={cropModal.src}
+            initialAspect="3/4"
+            title={cropModal.title}
+            onCancel={() => setCropModal(null)}
+            onApply={(croppedDataUrl) => {
+              const added = addRailCard({
+                badge: "New Arrival",
+                title: "Showroom Highlight",
+                subtitle: "Lakshmi Saree Sansar",
+                category: "saree",
+                image: croppedDataUrl,
+              });
+              if (added) {
+                setActiveIndex(0);
+              }
+              setCropModal(null);
+            }}
+          />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div

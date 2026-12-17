@@ -77,8 +77,8 @@ export const CATEGORIES = [
     description:
       "Bridal lehengas crafted for wedding ceremonies with rich embroidery and matching dupattas.",
     motif: "bridal",
-    image: "/images/cat-bridal-lehenga.jpg",
-    imageSlot: "/images/cat-bridal-lehenga.jpg",
+    image: "",
+    imageSlot: "Owner Category Cover",
     countLabel: "Zardozi & Velvet",
   },
   {
@@ -89,8 +89,8 @@ export const CATEGORIES = [
     description:
       "Bridal sarees in festive reds, maroons, and rich silk tones curated for wedding rituals.",
     motif: "saree",
-    image: "/images/cat-bridal-saree.jpg",
-    imageSlot: "/images/cat-bridal-saree.jpg",
+    image: "",
+    imageSlot: "Owner Category Cover",
     countLabel: "Banarasi & Silk",
   },
   {
@@ -101,8 +101,8 @@ export const CATEGORIES = [
     description:
       "Classic and festive sarees available across silk, zari, and modern drape styles.",
     motif: "saree",
-    image: "/images/cat-saree.jpg",
-    imageSlot: "/images/cat-saree.jpg",
+    image: "",
+    imageSlot: "Owner Category Cover",
     countLabel: "Handloom & Festive",
   },
   {
@@ -113,8 +113,8 @@ export const CATEGORIES = [
     description:
       "Flared festive and sangeet lehengas featuring mirror work, resham embroidery, and vibrant colours.",
     motif: "lehenga",
-    image: "/images/cat-lehenga.jpg",
-    imageSlot: "/images/cat-lehenga.jpg",
+    image: "",
+    imageSlot: "Owner Category Cover",
     countLabel: "Sangeet & Reception",
   },
   {
@@ -125,8 +125,8 @@ export const CATEGORIES = [
     description:
       "Traditional poshak ensembles featuring coordinated ghaghra, kurti-kanchli, and odhani work.",
     motif: "poshak",
-    image: "/images/cat-poshak.jpg",
-    imageSlot: "/images/cat-poshak.jpg",
+    image: "",
+    imageSlot: "Owner Category Cover",
     countLabel: "Royal Rajputana",
   },
   {
@@ -137,8 +137,8 @@ export const CATEGORIES = [
     description:
       "Graceful salwar suits, Anarkalis, and festive ethnic sets for family functions and celebrations.",
     motif: "suit",
-    image: "/images/cat-suits.jpg",
-    imageSlot: "/images/cat-suits.jpg",
+    image: "",
+    imageSlot: "Owner Category Cover",
     countLabel: "Unstitched & Festive",
   },
   {
@@ -149,8 +149,8 @@ export const CATEGORIES = [
     description:
       "Pre-pleated ready-to-wear sarees, modern silhouettes, and reception party wear.",
     motif: "party",
-    image: "/images/cat-party-wear.jpg",
-    imageSlot: "/images/cat-party-wear.jpg",
+    image: "",
+    imageSlot: "Owner Category Cover",
     countLabel: "Indo-Western & Drapes",
   },
 ];
@@ -161,8 +161,8 @@ export const HERITAGE_EDIT = [
     title: "Bridal Lehengas",
     subtitle: "Wedding & Bridal Collection",
     category: "bridal-lehenga",
-    image: "/images/bridal.jpeg",
-    imageSlot: "/images/bridal.jpeg",
+    image: "",
+    imageSlot: "Owner Heritage Bridal Cover",
     motif: "bridal",
   },
   {
@@ -170,8 +170,8 @@ export const HERITAGE_EDIT = [
     title: "Sarees & Suits",
     subtitle: "Traditional & Everyday Wear",
     category: "saree",
-    image: "/images/shop.jpeg",
-    imageSlot: "/images/shop.jpeg",
+    image: "",
+    imageSlot: "Owner Heritage Saree Cover",
     motif: "saree",
   },
   {
@@ -179,8 +179,8 @@ export const HERITAGE_EDIT = [
     title: "Poshaks & Party Wear",
     subtitle: "Festive & Occasion Wear",
     category: "party-wear",
-    image: "/images/ready to wear.jpeg",
-    imageSlot: "/images/ready to wear.jpeg",
+    image: "",
+    imageSlot: "Owner Heritage Poshak Cover",
     motif: "party",
   },
 ];
@@ -196,8 +196,8 @@ export const COLLECTIONS = [
       "Heavy zardozi, velvet, and kalidar bridal lehengas curated for wedding ceremonies and bridal trousseaus.",
     categories: ["bridal-lehenga"],
     motif: "bridal",
-    image: "/images/new lahenga.jpeg",
-    imageSlot: "/images/new lahenga.jpeg",
+    image: "",
+    imageSlot: "Owner Collection Cover",
   },
   {
     id: "sangeet-festive-lehengas",
@@ -207,8 +207,8 @@ export const COLLECTIONS = [
       "Mirror work, pastel resham, and striped festive lehengas designed for joyful pre-wedding celebrations.",
     categories: ["lehenga"],
     motif: "lehenga",
-    image: "/images/sangeet lahenga.jpeg",
-    imageSlot: "/images/sangeet lahenga.jpeg",
+    image: "",
+    imageSlot: "Owner Collection Cover",
   },
   {
     id: "sarees-and-suits-showroom",
@@ -218,8 +218,8 @@ export const COLLECTIONS = [
       "Bridal sarees, silk drapes, traditional poshaks, and festive suits displayed at our Dhanpuri showroom.",
     categories: ["saree", "bridal-saree", "suits", "poshak"],
     motif: "saree",
-    image: "/images/shop.jpeg",
-    imageSlot: "/images/shop.jpeg",
+    image: "",
+    imageSlot: "Owner Collection Cover",
   },
   {
     id: "party-ready-drapes",
@@ -229,8 +229,8 @@ export const COLLECTIONS = [
       "Pre-pleated ready-to-wear sarees and evening silhouettes for receptions and cocktail celebrations.",
     categories: ["party-wear"],
     motif: "party",
-    image: "/images/ready to wear.jpeg",
-    imageSlot: "/images/ready to wear.jpeg",
+    image: "",
+    imageSlot: "Owner Collection Cover",
   },
 ];
 
@@ -244,8 +244,8 @@ export const STYLING_LOOKS = [
     category: "bridal-lehenga",
     rotation: "md:-rotate-2",
     motif: "bridal",
-    image: "/images/lahenga.jpeg",
-    imageSlot: "/images/lahenga.jpeg",
+    image: "",
+    imageSlot: "Owner Lookbook Bridal Cover",
   },
   {
     id: "look-mehendi",
@@ -256,8 +256,8 @@ export const STYLING_LOOKS = [
     category: "lehenga",
     rotation: "md:rotate-1",
     motif: "lehenga",
-    image: "/images/dress2.jpeg",
-    imageSlot: "/images/dress2.jpeg",
+    image: "",
+    imageSlot: "Owner Lookbook Sangeet Cover",
   },
   {
     id: "look-reception",
@@ -268,8 +268,8 @@ export const STYLING_LOOKS = [
     category: "party-wear",
     rotation: "md:rotate-2",
     motif: "party",
-    image: "/images/ready to wear.jpeg",
-    imageSlot: "/images/ready to wear.jpeg",
+    image: "",
+    imageSlot: "Owner Lookbook Party Cover",
   },
 ];
 

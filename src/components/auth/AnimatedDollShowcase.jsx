@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useStore } from "@/context/StoreContext";
 
 const OUTFIT_STAGES = [
   {
     id: "party",
+    category: "party-wear",
     label: "Party Wear",
     title: "Glamorous Party Wear",
     subtitle: "Sculpted Wine Pleated Drape & Gold Belt",
-    photo: "/images/cat-party-wear.jpg",
     dressTop: "#8B1C2B",
     dressBottom: "#4F0D18",
     gold: "#F2CD7D",
@@ -17,10 +18,10 @@ const OUTFIT_STAGES = [
   },
   {
     id: "suit",
+    category: "suits",
     label: "Suit",
     title: "Graceful Festive Suit",
     subtitle: "Emerald & Gold Embroidered Anarkali",
-    photo: "/images/cat-suits.jpg",
     dressTop: "#1A6B52",
     dressBottom: "#0E4232",
     gold: "#F0C86E",
@@ -29,10 +30,10 @@ const OUTFIT_STAGES = [
   },
   {
     id: "lehenga",
+    category: "bridal-lehenga",
     label: "Lehenga",
     title: "Royal Bridal Lehenga",
     subtitle: "Crimson Velvet Zardozi & Bridal Veil",
-    photo: "/images/cat-bridal-lehenga.jpg",
     dressTop: "#9E1322",
     dressBottom: "#5C0913",
     gold: "#F4D186",
@@ -41,10 +42,10 @@ const OUTFIT_STAGES = [
   },
   {
     id: "poshak",
+    category: "poshak",
     label: "Poshak",
     title: "Traditional Rajputi Poshak",
     subtitle: "Rani Gotta Patti Odhani & Kundan",
-    photo: "/images/cat-poshak.jpg",
     dressTop: "#B81D52",
     dressBottom: "#700E31",
     gold: "#F5D388",
@@ -292,6 +293,7 @@ function FashionDollIllustration({ outfit }) {
 }
 
 export default function AnimatedDollShowcase() {
+  const { dresses, categoriesList } = useStore();
   const [stageIdx, setStageIdx] = useState(0);
 
   useEffect(() => {
@@ -302,6 +304,10 @@ export default function AnimatedDollShowcase() {
   }, []);
 
   const current = OUTFIT_STAGES[stageIdx];
+  const livePhoto =
+    dresses.find((d) => d.category === current.category && d.image)?.image ||
+    categoriesList.find((c) => c.id === current.category && c.image)?.image ||
+    "";
 
   return (
     <div className="relative flex flex-col items-center justify-between overflow-hidden rounded-3xl border border-gold-400/35 bg-gradient-to-b from-maroon-800/90 via-maroon-900 to-maroon-950 p-6 text-center text-ivory-50 shadow-royal sm:p-8">
@@ -319,23 +325,25 @@ export default function AnimatedDollShowcase() {
         <p className="mt-1 text-xs text-gold-300/90">{current.subtitle}</p>
       </div>
 
-      {/* Animated Fashion Doll + Real Showroom Dress Card */}
+      {/* Animated Fashion Doll + Live Showroom Dress Card */}
       <div className="relative z-10 my-3 flex w-full flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
         <div className="animate-lss-doll-float relative flex items-center justify-center">
           <FashionDollIllustration outfit={current} />
         </div>
 
-        {/* Floating Mini Real Dress Preview Card (shown on all screen sizes) */}
-        <div className="w-24 overflow-hidden rounded-xl border border-gold-400/45 bg-maroon-950 shadow-royal sm:w-28">
-          <img
-            src={current.photo}
-            alt={current.label}
-            className="h-28 w-full object-cover object-bottom sm:h-36"
-          />
-          <p className="py-1 text-[10px] font-semibold uppercase tracking-wider text-gold-300 sm:py-1.5">
-            {current.label}
-          </p>
-        </div>
+        {/* Floating Mini Live Dress Preview Card (shown when owner uploaded live photo) */}
+        {livePhoto && (
+          <div className="w-24 overflow-hidden rounded-xl border border-gold-400/45 bg-maroon-950 shadow-royal sm:w-28">
+            <img
+              src={livePhoto}
+              alt={current.label}
+              className="h-28 w-full object-cover object-top sm:h-36"
+            />
+            <p className="py-1 text-[10px] font-semibold uppercase tracking-wider text-gold-300 sm:py-1.5">
+              {current.label}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Clickable Outfit Selector Pills */}

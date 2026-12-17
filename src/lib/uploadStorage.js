@@ -1,8 +1,10 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import UploadedMedia from "@/models/UploadedMedia";
 
 const UPLOADS_DIR = path.join(process.cwd(), "uploads");
+const CLOUDINARY_FOLDER = "lakshmi-saree-sansar";
 
 const MIME_TO_EXT = {
   "image/jpeg": "jpg",
@@ -22,6 +24,104 @@ function sanitizePrefix(prefix) {
   );
 }
 
+export function getCloudinaryConfig() {
+  const urlEnv = process.env.CLOUDINARY_URL || "";
+  if (urlEnv.startsWith("cloudinary://")) {
+    const match = urlEnv.match(/^cloudinary:\/\/([^:]+):([^@]+)@([^/?#]+)/);
+    if (match) {
+      return {
+        apiKey: match[1].trim(),
+        apiSecret: match[2].trim(),
+        cloudName: match[3].trim(),
+      };
+    }
+  }
+  const cloudName = String(process.env.CLOUDINARY_CLOUD_NAME || "").trim();
+  const apiKey = String(process.env.CLOUDINARY_API_KEY || "").trim();
+  const apiSecret = String(process.env.CLOUDINARY_API_SECRET || "").trim();
+  if (cloudName && apiKey && apiSecret) {
+    return { cloudName, apiKey, apiSecret };
+  }
+  return null;
+}
+
+function signCloudinaryParams(params, apiSecret) {
+  const paramString = Object.keys(params)
+    .filter((k) => params[k] !== undefined && params[k] !== null && params[k] !== "")
+    .sort()
+    .map((k) => `${k}=${params[k]}`)
+    .join("&");
+  return crypto.createHash("sha1").update(paramString + apiSecret).digest("hex");
+}
+
+async function uploadDataUrlToCloudinary(dataUrl, prefix, cfg) {
+  const timestamp = Math.floor(Date.now() / 1000);
+  const publicId = `${sanitizePrefix(prefix)}-${Date.now()}-${Math.random()
+    .toString(36)
+    .slice(2, 7)}`;
+
+  const paramsToSign = {
+    folder: CLOUDINARY_FOLDER,
+    public_id: publicId,
+    timestamp,
+  };
+  const signature = signCloudinaryParams(paramsToSign, cfg.apiSecret);
+
+  const form = new FormData();
+  form.append("file", dataUrl);
+  form.append("api_key", cfg.apiKey);
+  form.append("timestamp", String(timestamp));
+  form.append("folder", CLOUDINARY_FOLDER);
+  form.append("public_id", publicId);
+  form.append("signature", signature);
+
+  const res = await fetch(
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(cfg.cloudName)}/image/upload`,
+    { method: "POST", body: form }
+  );
+  const data = await res.json();
+  if (!res.ok || !data?.secure_url) {
+    throw new Error(data?.error?.message || "Cloudinary upload failed.");
+  }
+  return data.secure_url;
+}
+
+export function extractCloudinaryPublicId(imageUrl) {
+  if (!imageUrl || typeof imageUrl !== "string") return "";
+  if (!imageUrl.includes("res.cloudinary.com") || !imageUrl.includes("/upload/")) {
+    return "";
+  }
+  const afterUpload = imageUrl.split("/upload/")[1] || "";
+  const cleaned = afterUpload.replace(/^v\d+\//, "").split("?")[0];
+  return cleaned.replace(/\.[a-zA-Z0-9]+$/, "");
+}
+
+async function destroyCloudinaryImage(imageUrl, cfg) {
+  const publicId = extractCloudinaryPublicId(imageUrl);
+  if (!publicId || !cfg) return false;
+  const timestamp = Math.floor(Date.now() / 1000);
+  const paramsToSign = {
+    invalidate: "true",
+    public_id: publicId,
+    timestamp,
+  };
+  const signature = signCloudinaryParams(paramsToSign, cfg.apiSecret);
+
+  const form = new FormData();
+  form.append("public_id", publicId);
+  form.append("invalidate", "true");
+  form.append("api_key", cfg.apiKey);
+  form.append("timestamp", String(timestamp));
+  form.append("signature", signature);
+
+  const res = await fetch(
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(cfg.cloudName)}/image/destroy`,
+    { method: "POST", body: form }
+  );
+  const data = await res.json().catch(() => ({}));
+  return Boolean(res.ok && (data.result === "ok" || data.result === "not found"));
+}
+
 export function extractUploadedFilename(imageUrl) {
   if (!imageUrl || typeof imageUrl !== "string") return "";
   if (imageUrl.startsWith("/api/media/")) {
@@ -34,14 +134,19 @@ export function extractUploadedFilename(imageUrl) {
 }
 
 /**
- * Persists a base64 image data URL into MongoDB UploadedMedia (for Vercel + localhost persistence)
- * and mirrors to local `<projectRoot>/uploads/` when the filesystem is writable.
- * Returns `/api/media/<filename>`.
+ * Uploads base64 data URLs to Cloudinary (when CLOUDINARY_CLOUD_NAME is configured)
+ * so images load directly from Cloudinary CDN across localhost and Vercel.
+ * Falls back to MongoDB UploadedMedia (`/api/media/<filename>`) if Cloud Name is not yet set.
  */
 export async function saveUploadedImage(rawSrc, prefix = "shop") {
   if (!rawSrc || typeof rawSrc !== "string") return "";
   if (!rawSrc.startsWith("data:image/")) {
     return rawSrc;
+  }
+
+  const cloudinaryCfg = getCloudinaryConfig();
+  if (cloudinaryCfg) {
+    return uploadDataUrlToCloudinary(rawSrc, prefix, cloudinaryCfg);
   }
 
   const match = rawSrc.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
@@ -57,7 +162,6 @@ export async function saveUploadedImage(rawSrc, prefix = "shop") {
     .slice(2, 7)}.${ext}`;
   const buffer = Buffer.from(base64Data, "base64");
 
-  // Save in MongoDB so image persists across Vercel serverless instances and reloads
   await UploadedMedia.findOneAndUpdate(
     { mediaId: filename },
     {
@@ -71,7 +175,6 @@ export async function saveUploadedImage(rawSrc, prefix = "shop") {
     { upsert: true }
   );
 
-  // Best-effort local disk mirror (read-only on Vercel is safely ignored)
   try {
     fs.mkdirSync(UPLOADS_DIR, { recursive: true });
     fs.writeFileSync(path.join(UPLOADS_DIR, filename), buffer);
@@ -83,10 +186,21 @@ export async function saveUploadedImage(rawSrc, prefix = "shop") {
 }
 
 /**
- * Removes an uploaded image from BOTH MongoDB UploadedMedia and local `<projectRoot>/uploads/`
- * when deleted, replaced, or expired.
+ * Removes deleted, replaced, or 3-month expired images from Cloudinary,
+ * MongoDB UploadedMedia, and local `<projectRoot>/uploads/`.
  */
 export async function deleteUploadedImageFile(imageUrl) {
+  if (!imageUrl || typeof imageUrl !== "string") return false;
+
+  const cloudinaryCfg = getCloudinaryConfig();
+  if (cloudinaryCfg && imageUrl.includes("res.cloudinary.com")) {
+    try {
+      return await destroyCloudinaryImage(imageUrl, cloudinaryCfg);
+    } catch {
+      return false;
+    }
+  }
+
   const safeName = extractUploadedFilename(imageUrl);
   if (!safeName || safeName === "." || safeName === "..") {
     return false;

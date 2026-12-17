@@ -5,11 +5,11 @@ import {
   ArrowRight,
   Award,
   Calendar,
+  Crown,
   MapPin,
   MessageCircle,
   Phone,
   Quote,
-  Sparkles,
 } from "lucide-react";
 import EditorialImage from "@/components/EditorialImage";
 import { STORE_INFO } from "@/data/catalog";
@@ -94,7 +94,7 @@ export default function OwnerIntroSection() {
               </div>
 
               <div className="flex items-start gap-3 rounded-xl border border-gold-400/20 bg-maroon-950/50 p-3.5">
-                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-gold-300" />
+                <Crown className="mt-0.5 h-4 w-4 shrink-0 text-gold-300" />
                 <div>
                   <p className="text-[11px] uppercase tracking-wider text-gold-300">
                     Retail &amp; Bulk Supply

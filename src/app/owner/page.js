@@ -8,6 +8,7 @@ import {
   Bell,
   Clock,
   Crop,
+  Crown,
   Edit3,
   FolderPlus,
   ImagePlus,
@@ -16,7 +17,6 @@ import {
   QrCode,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Upload,
   Users,
@@ -1001,7 +1001,7 @@ export default function OwnerStudioPage() {
         <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-2 sm:flex-wrap">
           {[
             { id: "category-lists", label: `Upload by Category (${dresses.length})`, icon: Upload },
-            { id: "rail", label: `3D Image Rail (${railCards.length})`, icon: Sparkles },
+            { id: "rail", label: `3D Image Rail (${railCards.length})`, icon: Crown },
             { id: "categories", label: `Category Cards (${categoriesList.length})`, icon: Plus },
             { id: "add-dress", label: "Add New Dress Card", icon: ImagePlus },
             { id: "cards", label: `Covers, Text & Cards (${coverAndSectionCards.length + dresses.length})`, icon: Edit3 },
@@ -2067,7 +2067,7 @@ export default function OwnerStudioPage() {
                     />
                   ) : (
                     <div className="px-6 text-center text-xs text-ivory-200/60">
-                      <Sparkles className="mx-auto mb-2 h-6 w-6 text-gold-400" />
+                      <Crown className="mx-auto mb-2 h-6 w-6 text-gold-400" />
                       Upload &amp; crop a photo to preview the card
                     </div>
                   )}

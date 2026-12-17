@@ -1261,7 +1261,8 @@ export function StoreProvider({ children }) {
         c.expiresAt &&
         (c.image?.startsWith("data:") ||
           c.image?.startsWith("/uploads/") ||
-          c.image?.startsWith("/api/media/"))
+          c.image?.startsWith("/api/media/") ||
+          c.image?.includes("res.cloudinary.com"))
       ) {
         records.push({
           kind: "rail",
@@ -1278,7 +1279,8 @@ export function StoreProvider({ children }) {
         c.expiresAt &&
         (c.image?.startsWith("data:") ||
           c.image?.startsWith("/uploads/") ||
-          c.image?.startsWith("/api/media/"))
+          c.image?.startsWith("/api/media/") ||
+          c.image?.includes("res.cloudinary.com"))
       ) {
         records.push({
           kind: "category",
