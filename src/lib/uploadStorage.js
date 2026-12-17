@@ -14,6 +14,14 @@ const MIME_TO_EXT = {
   "image/gif": "gif",
 };
 
+const EXT_TO_MIME = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+};
+
 function sanitizePrefix(prefix) {
   return (
     String(prefix || "shop")
@@ -133,20 +141,83 @@ export function extractUploadedFilename(imageUrl) {
   return "";
 }
 
+export async function deleteLocalAndMongoMedia(imageUrl) {
+  const safeName = extractUploadedFilename(imageUrl);
+  if (!safeName || safeName === "." || safeName === "..") {
+    return false;
+  }
+
+  let deleted = false;
+  try {
+    const res = await UploadedMedia.deleteOne({ mediaId: safeName });
+    if (res.deletedCount > 0) deleted = true;
+  } catch {
+    // ignore DB cleanup error
+  }
+
+  try {
+    const targetPath = path.join(UPLOADS_DIR, safeName);
+    if (fs.existsSync(targetPath)) {
+      fs.unlinkSync(targetPath);
+      deleted = true;
+    }
+  } catch {
+    // ignore missing or locked file
+  }
+
+  return deleted;
+}
+
 /**
- * Uploads base64 data URLs to Cloudinary (when CLOUDINARY_CLOUD_NAME is configured)
- * so images load directly from Cloudinary CDN across localhost and Vercel.
- * Falls back to MongoDB UploadedMedia (`/api/media/<filename>`) if Cloud Name is not yet set.
+ * Uploads images directly to Cloudinary (when CLOUDINARY_CLOUD_NAME is configured),
+ * and deletes any corresponding file from `<projectRoot>/uploads/` and temp `UploadedMedia`.
+ * Falls back to MongoDB UploadedMedia (`/api/media/<filename>`) only if Cloud Name is unset.
  */
 export async function saveUploadedImage(rawSrc, prefix = "shop") {
   if (!rawSrc || typeof rawSrc !== "string") return "";
+
+  const cloudinaryCfg = getCloudinaryConfig();
+
+  // Promote existing `/uploads/...` or `/api/media/...` image to Cloudinary and clean local copy
+  if (
+    cloudinaryCfg &&
+    (rawSrc.startsWith("/uploads/") || rawSrc.startsWith("/api/media/"))
+  ) {
+    const safeName = extractUploadedFilename(rawSrc);
+    let buffer = null;
+    let contentType = "image/jpeg";
+
+    const localPath = safeName ? path.join(UPLOADS_DIR, safeName) : null;
+    if (localPath && fs.existsSync(localPath)) {
+      buffer = fs.readFileSync(localPath);
+      const ext = path.extname(safeName).toLowerCase();
+      contentType = EXT_TO_MIME[ext] || "image/jpeg";
+    } else if (safeName) {
+      const mediaDoc = await UploadedMedia.findOne({ mediaId: safeName }).lean();
+      if (mediaDoc?.data) {
+        buffer = Buffer.isBuffer(mediaDoc.data)
+          ? mediaDoc.data
+          : Buffer.from(mediaDoc.data.buffer || mediaDoc.data);
+        contentType = mediaDoc.contentType || "image/jpeg";
+      }
+    }
+
+    if (buffer) {
+      const dataUrl = `data:${contentType};base64,${buffer.toString("base64")}`;
+      const secureUrl = await uploadDataUrlToCloudinary(dataUrl, prefix, cloudinaryCfg);
+      await deleteLocalAndMongoMedia(rawSrc);
+      return secureUrl;
+    }
+    return rawSrc;
+  }
+
   if (!rawSrc.startsWith("data:image/")) {
     return rawSrc;
   }
 
-  const cloudinaryCfg = getCloudinaryConfig();
   if (cloudinaryCfg) {
-    return uploadDataUrlToCloudinary(rawSrc, prefix, cloudinaryCfg);
+    const secureUrl = await uploadDataUrlToCloudinary(rawSrc, prefix, cloudinaryCfg);
+    return secureUrl;
   }
 
   const match = rawSrc.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
@@ -201,30 +272,7 @@ export async function deleteUploadedImageFile(imageUrl) {
     }
   }
 
-  const safeName = extractUploadedFilename(imageUrl);
-  if (!safeName || safeName === "." || safeName === "..") {
-    return false;
-  }
-
-  let deleted = false;
-  try {
-    const res = await UploadedMedia.deleteOne({ mediaId: safeName });
-    if (res.deletedCount > 0) deleted = true;
-  } catch {
-    // ignore DB error during cleanup
-  }
-
-  try {
-    const targetPath = path.join(UPLOADS_DIR, safeName);
-    if (fs.existsSync(targetPath)) {
-      fs.unlinkSync(targetPath);
-      deleted = true;
-    }
-  } catch {
-    // ignore missing or locked file
-  }
-
-  return deleted;
+  return deleteLocalAndMongoMedia(imageUrl);
 }
 
 export function getUploadFilePath(filename) {
