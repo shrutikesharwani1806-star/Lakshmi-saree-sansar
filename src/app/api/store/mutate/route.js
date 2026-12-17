@@ -199,19 +199,21 @@ export async function POST(request) {
           break;
         }
 
-        await MediaSlot.findOneAndUpdate(
-          { slotId: targetId },
-          {
-            $set: {
-              slotId: targetId,
-              dataUrl: "",
-              deleted: true,
-              uploadedAt: null,
-              expiresAt: null,
-            },
-          },
-          { upsert: true }
-        );
+        if (existingSlot && !existingSlot.textOverride) {
+          await MediaSlot.deleteOne({ _id: existingSlot._id });
+        } else if (existingSlot) {
+          await MediaSlot.updateOne(
+            { _id: existingSlot._id },
+            {
+              $set: {
+                dataUrl: "",
+                deleted: false,
+                uploadedAt: null,
+                expiresAt: null,
+              },
+            }
+          );
+        }
         break;
       }
 

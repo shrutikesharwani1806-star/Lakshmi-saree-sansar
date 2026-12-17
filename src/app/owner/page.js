@@ -2141,18 +2141,31 @@ export default function OwnerStudioPage() {
                         <p className="mt-0.5 line-clamp-1 font-serif text-base font-medium text-maroon-900">
                           {slot.label}
                         </p>
-                        <img
-                          src={activeSrc}
-                          alt={slot.label}
-                          style={{
-                            objectPosition:
-                              savedOverrides.laptopFocalPosition &&
-                              savedOverrides.laptopFocalPosition !== "contain"
-                                ? savedOverrides.laptopFocalPosition
-                                : savedOverrides.focalPosition || "50% 50%",
-                          }}
-                          className="mt-2.5 h-36 w-full rounded-lg object-cover"
-                        />
+                        {activeSrc ? (
+                          <img
+                            src={activeSrc}
+                            alt={slot.label}
+                            style={{
+                              objectPosition:
+                                savedOverrides.laptopFocalPosition &&
+                                savedOverrides.laptopFocalPosition !== "contain"
+                                  ? savedOverrides.laptopFocalPosition
+                                  : savedOverrides.focalPosition || "50% 50%",
+                            }}
+                            className={`mt-2.5 h-36 w-full rounded-lg ${
+                              uploaded || activeSrc.includes("res.cloudinary.com") || activeSrc.startsWith("/api/media/") || activeSrc.startsWith("data:")
+                                ? "bg-maroon-950 object-contain"
+                                : "object-cover"
+                            }`}
+                          />
+                        ) : (
+                          <div className="mt-2.5 flex h-36 w-full flex-col items-center justify-center rounded-lg border border-dashed border-maroon-800/25 bg-ivory-100 text-center text-[11px] text-ink-muted">
+                            <span>No image uploaded yet</span>
+                            <span className="mt-0.5 text-[10px] opacity-75">
+                              Click &ldquo;Change Cover&rdquo; to upload
+                            </span>
+                          </div>
+                        )}
 
                         {slot.editableText && (
                           <div className="mt-3 space-y-2">
@@ -2360,11 +2373,17 @@ export default function OwnerStudioPage() {
                       <p className="line-clamp-1 text-[11px] text-ink-muted">
                         {prod.fabric}
                       </p>
-                      <img
-                        src={prod.image}
-                        alt={prod.name}
-                        className="mt-2.5 h-36 w-full rounded-lg object-cover object-bottom"
-                      />
+                      {prod.image ? (
+                        <img
+                          src={prod.image}
+                          alt={prod.name}
+                          className="mt-2.5 h-36 w-full rounded-lg bg-maroon-950 object-contain"
+                        />
+                      ) : (
+                        <div className="mt-2.5 flex h-36 w-full items-center justify-center rounded-lg border border-dashed border-maroon-800/25 bg-ivory-100 text-[11px] text-ink-muted">
+                          No image uploaded
+                        </div>
+                      )}
                     </div>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       <button

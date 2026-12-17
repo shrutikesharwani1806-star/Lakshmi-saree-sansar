@@ -69,9 +69,13 @@ export default function HeroSection() {
     useStore();
 
   const heroSrc = siteMedia.hero || (storeLoaded ? "/images/shop outside.jpeg" : "");
+  const isCustomHeroUpload = Boolean(
+    siteMedia.hero && siteMedia.hero !== "/images/shop outside.jpeg"
+  );
   const heroFocal = slotTextOverrides?.["site-hero"]?.focalPosition || "50% 24%";
   const heroLaptopFocal =
     slotTextOverrides?.["site-hero"]?.laptopFocalPosition || heroFocal;
+  const heroLaptopContain = heroLaptopFocal === "contain";
 
   const openCoverEditor = () =>
     setActiveImageAction({
@@ -93,9 +97,11 @@ export default function HeroSection() {
             fetchPriority="high"
             style={{
               "--lss-pos-mobile": heroFocal,
-              "--lss-pos-laptop": heroLaptopFocal,
+              "--lss-pos-laptop": heroLaptopContain ? "50% 50%" : heroLaptopFocal,
             }}
-            className="lss-responsive-img-pos pointer-events-none absolute inset-0 h-full w-full object-cover"
+            className={`lss-responsive-img-pos pointer-events-none absolute inset-0 h-full w-full ${
+              heroLaptopContain ? "bg-maroon-950 object-contain" : "object-cover"
+            }`}
           />
         )}
 
@@ -143,7 +149,12 @@ export default function HeroSection() {
             <img
               src={heroSrc}
               alt="Lakshmi Saree Sansar Outside Showroom"
-              className="aspect-[4/3] w-full rounded-xl object-cover object-top"
+              style={{ objectPosition: heroFocal }}
+              className={`aspect-[4/3] w-full rounded-xl ${
+                isCustomHeroUpload
+                  ? "bg-maroon-950 object-contain"
+                  : "object-cover object-top"
+              }`}
             />
           ) : (
             <div className="aspect-[4/3] w-full rounded-xl bg-maroon-900/70" />

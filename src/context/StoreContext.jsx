@@ -1177,6 +1177,7 @@ export function StoreProvider({ children }) {
         .map((c) => ({
           ...c,
           ...(collectionOverrides[c.id] || {}),
+          ...(slotTextOverrides[c.id] || {}),
           image: deletedSlots[c.id] ? "" : uploads[c.id]?.dataUrl || c.image,
           isCustom: true,
         })),
