@@ -1,12 +1,6 @@
 import tls from "node:tls";
 import mongoose from "mongoose";
 
-const MONGODB_URI = process.env.MONGODB_URI;
-
-if (!MONGODB_URI) {
-  throw new Error("Please define the MONGODB_URI environment variable in .env.local");
-}
-
 let cached = global.mongoose;
 
 if (!cached) {
@@ -14,6 +8,13 @@ if (!cached) {
 }
 
 async function connectDB() {
+  const MONGODB_URI = process.env.MONGODB_URI;
+  if (!MONGODB_URI) {
+    throw new Error(
+      "MONGODB_URI environment variable is not configured in Vercel / .env.local"
+    );
+  }
+
   if (cached.conn) return cached.conn;
 
   if (!cached.promise) {

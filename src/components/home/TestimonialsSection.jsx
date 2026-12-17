@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { MessageSquarePlus, Star, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { MessageSquarePlus, QrCode, Star, Trash2 } from "lucide-react";
+import ReviewsQrCard from "@/components/ReviewsQrCard";
 import { useStore } from "@/context/StoreContext";
 
 export default function TestimonialsSection() {
   const { reviews, addReview, deleteReview, isAdmin, currentUser } = useStore();
   const [showForm, setShowForm] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const [name, setName] = useState("");
   const [location, setLocation] = useState("Dhanpuri");
   const [tag, setTag] = useState("Bridal & Wedding Outfits");
@@ -14,6 +16,25 @@ export default function TestimonialsSection() {
   const [quote, setQuote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submittedNote, setSubmittedNote] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (
+      params.get("review") === "1" ||
+      window.location.hash === "#customer-reviews"
+    ) {
+      if (params.get("review") === "1") {
+        setShowForm(true);
+      }
+      const el = document.getElementById("customer-reviews");
+      if (el) {
+        setTimeout(() => {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 120);
+      }
+    }
+  }, []);
 
   const handleOpenForm = () => {
     if (!showForm && currentUser?.name && !name) {
@@ -52,16 +73,38 @@ export default function TestimonialsSection() {
             </h2>
           </div>
 
-          <button
-            type="button"
-            onClick={handleOpenForm}
-            suppressHydrationWarning
-            className="inline-flex items-center gap-2 rounded-md border border-maroon-800/25 bg-ivory-100 px-4 py-2.5 text-xs font-semibold text-maroon-900 transition hover:bg-maroon-800 hover:text-ivory-50"
-          >
-            <MessageSquarePlus className="h-4 w-4" />
-            <span>{showForm ? "Close Form" : "Write a Review"}</span>
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setShowQr((prev) => !prev)}
+              suppressHydrationWarning
+              className={`inline-flex items-center gap-2 rounded-md border px-4 py-2.5 text-xs font-semibold transition ${
+                showQr
+                  ? "border-gold-600 bg-maroon-900 text-gold-300"
+                  : "border-maroon-800/25 bg-ivory-100 text-maroon-900 hover:bg-maroon-800 hover:text-ivory-50"
+              }`}
+            >
+              <QrCode className="h-4 w-4" />
+              <span>{showQr ? "Hide Review QR" : "Reviews QR"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleOpenForm}
+              suppressHydrationWarning
+              className="inline-flex items-center gap-2 rounded-md border border-maroon-800/25 bg-ivory-100 px-4 py-2.5 text-xs font-semibold text-maroon-900 transition hover:bg-maroon-800 hover:text-ivory-50"
+            >
+              <MessageSquarePlus className="h-4 w-4" />
+              <span>{showForm ? "Close Form" : "Write a Review"}</span>
+            </button>
+          </div>
         </div>
+
+        {showQr && (
+          <div className="mt-6">
+            <ReviewsQrCard />
+          </div>
+        )}
 
         {submittedNote && (
           <div className="mt-4 rounded-xl border border-gold-600/35 bg-ivory-100 px-4 py-3 text-xs font-medium text-maroon-900">

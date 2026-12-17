@@ -5,6 +5,8 @@ import { addLocalReview, listLocalReviews } from "@/lib/localFallbackDb";
 import { ensureStoreConfig } from "@/lib/storeServer";
 import Review from "@/models/Review";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const dbStatus = await tryConnectDatabase();

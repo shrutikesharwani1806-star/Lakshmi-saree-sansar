@@ -3,6 +3,8 @@ import { tryConnectDatabase } from "@/lib/mongodb";
 import { readAndPurgeStoreState } from "@/lib/storeServer";
 import { readAndPurgeLocalStoreState } from "@/lib/localFallbackDb";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const dbStatus = await tryConnectDatabase();

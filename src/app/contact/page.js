@@ -10,6 +10,7 @@ import {
   User,
 } from "lucide-react";
 import EditorialImage from "@/components/EditorialImage";
+import ReviewsQrCard from "@/components/ReviewsQrCard";
 import { STORE_INFO } from "@/data/catalog";
 import { useStore } from "@/context/StoreContext";
 
@@ -142,6 +143,10 @@ export default function ContactPage() {
               />
             </div>
           </div>
+        </div>
+
+        <div className="mt-8">
+          <ReviewsQrCard compact />
         </div>
       </section>
     </div>

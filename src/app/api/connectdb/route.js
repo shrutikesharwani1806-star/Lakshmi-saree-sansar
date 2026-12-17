@@ -3,6 +3,8 @@ import mongoose from "mongoose";
 import connectDB from "@/lib/connectdb";
 import { syncLocalDataToMongo } from "@/lib/localToMongoSync";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     await connectDB();

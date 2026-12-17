@@ -12,6 +12,7 @@ import {
   ImagePlus,
   LogOut,
   Plus,
+  QrCode,
   RotateCcw,
   ShieldCheck,
   Sparkles,
@@ -20,6 +21,7 @@ import {
   Users,
 } from "lucide-react";
 import ImageCropEditor from "@/components/owner/ImageCropEditor";
+import ReviewsQrCard from "@/components/ReviewsQrCard";
 import PasswordInput from "@/components/auth/PasswordInput";
 import {
   CATEGORIES,
@@ -965,6 +967,7 @@ export default function OwnerStudioPage() {
               label: `3-Month Expiry Monitor (${uploadedRecords.length})`,
               icon: Clock,
             },
+            { id: "reviews-qr", label: "Reviews QR Code", icon: QrCode },
             { id: "accounts", label: "Users & Roles", icon: Users },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -2496,6 +2499,13 @@ export default function OwnerStudioPage() {
                 </div>
               )}
             </div>
+          </div>
+        )}
+
+        {/* TAB 5.5: REVIEWS QR CODE GENERATOR */}
+        {activeTab === "reviews-qr" && (
+          <div className="mt-6 space-y-6">
+            <ReviewsQrCard allowCustomUrl />
           </div>
         )}
 
