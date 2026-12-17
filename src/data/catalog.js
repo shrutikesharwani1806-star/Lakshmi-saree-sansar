@@ -1,0 +1,683 @@
+export const SUGGESTED_DESCRIPTIONS = {
+  "bridal-lehenga":
+    "Handcrafted bridal lehenga featuring intricate zardozi and resham border work, paired with an embroidered choli and bordered bridal dupatta for wedding ceremonies.",
+  "bridal-saree":
+    "Rich bridal saree woven with traditional zari accents and festive borders, tailored for auspicious wedding rituals and bridal trousseau collections.",
+  saree:
+    "Elegant handloom silk and festive saree finished with detailed pallu weaving and graceful drape, curated for weddings, pujas, and family celebrations.",
+  lehenga:
+    "Flared festive lehenga highlighted with mirror, resham, and gota patti accents, designed for effortless dancing at haldi, mehendi, and sangeet functions.",
+  poshak:
+    "Authentic royal Rajputana poshak ensemble crafted with coordinated odhni, gota patti, and kundan-inspired detailing for traditional ceremonies.",
+  suits:
+    "Comfortable and richly detailed festive suit paired with a coordinated dupatta, offering timeless elegance for family gatherings and celebrations.",
+  "party-wear":
+    "Contemporary ready-to-wear party silhouette with sculpted draping and subtle shimmer, crafted for receptions and evening celebrations.",
+};
+
+export function getSuggestedDescription(categoryId, title = "", fabric = "") {
+  const base =
+    SUGGESTED_DESCRIPTIONS[categoryId] ||
+    "Handpicked traditional Indian wear curated for quality fabric, fine detailing, and comfort at Lakshmi Saree Sansar.";
+  const cleanTitle = String(title || "").trim();
+  const cleanFabric = String(fabric || "").trim();
+  if (cleanTitle && cleanFabric) {
+    return `${cleanTitle} in ${cleanFabric} — ${base}`;
+  }
+  if (cleanTitle) {
+    return `${cleanTitle} — ${base}`;
+  }
+  return base;
+}
+
+export const STORE_INFO = {
+  name: "Lakshmi Saree Sansar",
+  tagline: "Best Quality Cloths & All Types of Dresses — Sarees, Bridal Lehengas, Suits, Party Wear & Poshak",
+  openedDate: "20 March 2024",
+  experience: "2+ Years",
+  locationShort: "Near NDC College, Burhar, Dhanpuri",
+  address: "Lakshmi Saree Sansar, Near NDC College, Burhar, Dhanpuri (Behind Siddharth Institute)",
+  mapsUrl:
+    "https://www.google.com/maps/search/?api=1&query=Lakshmi+Saree+Sansar+Burhar+Dhanpuri+Madhya+Pradesh",
+  mapsEmbedUrl:
+    "https://maps.google.com/maps?q=Lakshmi%20Saree%20Sansar,%20Burhar,%20Dhanpuri,%20Madhya%20Pradesh&t=&z=15&ie=UTF8&iwloc=B&output=embed",
+  phone: "8319266057",
+  phoneDisplay: "+91 83192 66057",
+  whatsapp: "919893866118",
+  whatsappDisplay: "+91 98938 66118",
+  email: "",
+  hours: "Daily: 10:30 AM – 9:30 PM",
+  owner: {
+    name: "Ramakant Soni",
+    title: "Owner & Proprietor — Lakshmi Saree Sansar",
+    quote:
+      "Since opening Lakshmi Saree Sansar on 20 March 2024, our promise has been simple — to provide best quality cloths, retail & bulk orders, full wedding outfits in one place, and all types of dresses at affordable rates in a comfortable showroom.",
+    bio: "Led by owner Ramakant Soni and opened on 20 March 2024 near NDC College, Dhanpuri, behind Siddharth Institute, Lakshmi Saree Sansar brings 2+ years of trusted experience in bridal lehengas, sarees, suits, party wears, and poshaks — serving both individual shoppers and bulk cloth orders.",
+    highlights: [
+      { label: "Shop Opened", value: "20 Mar 2024" },
+      { label: "Experience", value: "2+ Years" },
+      { label: "Open Daily", value: "10:30 AM – 9:30 PM" },
+    ],
+    image: "/images/owner image.jpeg",
+    imageSlot: "/images/owner image.jpeg",
+  },
+  showroomImages: {
+    exteriorWindow: "/images/shop.jpeg",
+    interiorOne: "/images/shop image.jpeg",
+    interiorTwo: "/images/shop image2.jpeg",
+  },
+};
+
+export const CATEGORIES = [
+  {
+    id: "bridal-lehenga",
+    name: "Bridal Lehenga",
+    shortName: "Bridal Lehengas",
+    tagline: "Heavy Zardozi, Velvet & Bridal Veil Lehengas",
+    description:
+      "Bridal lehengas crafted for wedding ceremonies with rich embroidery and matching dupattas.",
+    motif: "bridal",
+    image: "/images/cat-bridal-lehenga.jpg",
+    imageSlot: "/images/cat-bridal-lehenga.jpg",
+    countLabel: "Zardozi & Velvet",
+  },
+  {
+    id: "bridal-saree",
+    name: "Bridal Saree",
+    shortName: "Bridal Sarees",
+    tagline: "Embroidered & Zari Bridal Sarees",
+    description:
+      "Bridal sarees in festive reds, maroons, and rich silk tones curated for wedding rituals.",
+    motif: "saree",
+    image: "/images/cat-bridal-saree.jpg",
+    imageSlot: "/images/cat-bridal-saree.jpg",
+    countLabel: "Banarasi & Silk",
+  },
+  {
+    id: "saree",
+    name: "Sarees",
+    shortName: "Sarees",
+    tagline: "Silk, Embroidered & Festive Sarees",
+    description:
+      "Classic and festive sarees available across silk, zari, and modern drape styles.",
+    motif: "saree",
+    image: "/images/cat-saree.jpg",
+    imageSlot: "/images/cat-saree.jpg",
+    countLabel: "Handloom & Festive",
+  },
+  {
+    id: "lehenga",
+    name: "Lehenga",
+    shortName: "Lehengas",
+    tagline: "Haldi, Mehendi & Sangeet Lehengas",
+    description:
+      "Flared festive and sangeet lehengas featuring mirror work, resham embroidery, and vibrant colours.",
+    motif: "lehenga",
+    image: "/images/cat-lehenga.jpg",
+    imageSlot: "/images/cat-lehenga.jpg",
+    countLabel: "Sangeet & Reception",
+  },
+  {
+    id: "poshak",
+    name: "Poshak",
+    shortName: "Poshak",
+    tagline: "Traditional Royal Poshak Sets",
+    description:
+      "Traditional poshak ensembles featuring coordinated ghaghra, kurti-kanchli, and odhani work.",
+    motif: "poshak",
+    image: "/images/cat-poshak.jpg",
+    imageSlot: "/images/cat-poshak.jpg",
+    countLabel: "Royal Rajputana",
+  },
+  {
+    id: "suits",
+    name: "Suits",
+    shortName: "Suits",
+    tagline: "Anarkali, Festive & Embroidered Suits",
+    description:
+      "Graceful salwar suits, Anarkalis, and festive ethnic sets for family functions and celebrations.",
+    motif: "suit",
+    image: "/images/cat-suits.jpg",
+    imageSlot: "/images/cat-suits.jpg",
+    countLabel: "Unstitched & Festive",
+  },
+  {
+    id: "party-wear",
+    name: "Party Wears",
+    shortName: "Party Wears",
+    tagline: "Ready-to-Wear Drapes & Evening Couture",
+    description:
+      "Pre-pleated ready-to-wear sarees, modern silhouettes, and reception party wear.",
+    motif: "party",
+    image: "/images/cat-party-wear.jpg",
+    imageSlot: "/images/cat-party-wear.jpg",
+    countLabel: "Indo-Western & Drapes",
+  },
+];
+
+export const HERITAGE_EDIT = [
+  {
+    id: "heritage-bridal",
+    title: "Bridal Lehengas",
+    subtitle: "Wedding & Bridal Collection",
+    category: "bridal-lehenga",
+    image: "/images/bridal.jpeg",
+    imageSlot: "/images/bridal.jpeg",
+    motif: "bridal",
+  },
+  {
+    id: "heritage-saree",
+    title: "Sarees & Suits",
+    subtitle: "Traditional & Everyday Wear",
+    category: "saree",
+    image: "/images/shop.jpeg",
+    imageSlot: "/images/shop.jpeg",
+    motif: "saree",
+  },
+  {
+    id: "heritage-poshak",
+    title: "Poshaks & Party Wear",
+    subtitle: "Festive & Occasion Wear",
+    category: "party-wear",
+    image: "/images/ready to wear.jpeg",
+    imageSlot: "/images/ready to wear.jpeg",
+    motif: "party",
+  },
+];
+
+export const PRODUCTS = [
+  {
+    id: "lss-01",
+    slug: "royal-maroon-zardozi-bridal-lehenga",
+    name: "Royal Maroon Zardozi Bridal Lehenga",
+    category: "bridal-lehenga",
+    categoryLabel: "Bridal Lehenga",
+    bestseller: true,
+    featured: true,
+    fabric: "Heavy Handcrafted Velvet with Intricate Borders",
+    work: "Zardozi, Resham & Multi-Panel Arch Embroidery",
+    color: "Royal Maroon, Mustard & Emerald",
+    occasion: "Wedding & Bridal",
+    blouse: "Embroidered Bridal Choli & Veil Dupatta",
+    delivery: "View at Dhanpuri Showroom",
+    image: "/images/new lahenga.jpeg",
+    imageSlot: "/images/new lahenga.jpeg",
+    motif: "bridal",
+    description:
+      "Royal maroon velvet bridal lehenga featuring heavy handcrafted zari borders, traditional arch motifs, and rich bridal craftsmanship.",
+  },
+  {
+    id: "lss-02",
+    slug: "emerald-gota-patti-silk-suit",
+    name: "Emerald Gota Patti Silk Suit",
+    category: "suits",
+    categoryLabel: "Suit",
+    bestseller: true,
+    featured: true,
+    fabric: "Traditional Heavy Festive Suit with Dupatta",
+    work: "Gota Patti, Zari Borders & Festive Embroidery",
+    color: "Emerald Green & Gold",
+    occasion: "Festive & Ceremonial",
+    blouse: "Complete Embroidered Suit & Dupatta Set",
+    delivery: "View at Dhanpuri Showroom",
+    image: "/images/shop image2.jpeg",
+    imageSlot: "/images/shop image2.jpeg",
+    motif: "suit",
+    description:
+      "Traditional heavy festive silk suit adorned with gotta patti detailing and a coordinated festive dupatta.",
+  },
+  {
+    id: "lss-03",
+    slug: "heritage-banarasi-katan-silk-saree",
+    name: "Heritage Banarasi Katan Silk Saree",
+    category: "saree",
+    categoryLabel: "Saree",
+    bestseller: true,
+    featured: true,
+    fabric: "Pure Zari Weaving with Traditional Border",
+    work: "Handloom Zari Buttis & Grand Woven Pallu",
+    color: "Peacock Teal, Crimson & Gold",
+    occasion: "Traditional Heritage",
+    blouse: "Matching Woven Silk Blouse Piece",
+    delivery: "View at Dhanpuri Showroom",
+    image: "/images/shop.jpeg",
+    imageSlot: "/images/shop.jpeg",
+    motif: "saree",
+    description:
+      "Heritage Banarasi Katan silk saree woven with pure zari motifs and a classic traditional border.",
+  },
+  {
+    id: "lss-04",
+    slug: "royal-rajasthani-gota-patti-poshak",
+    name: "Royal Rajasthani Gota Patti Poshak",
+    category: "poshak",
+    categoryLabel: "Poshak",
+    bestseller: true,
+    featured: true,
+    fabric: "Authentic Traditional Poshak with Kundan Work",
+    work: "Checkered Zari Panels, Gotta Patti & Kundan",
+    color: "Crimson Red, Ivory & Gold",
+    occasion: "Royal Traditional Wear",
+    blouse: "Ghaghra, Kurti-Kanchli & Bordered Odhani",
+    delivery: "View at Dhanpuri Showroom",
+    image: "/images/fancy lahenga.jpeg",
+    imageSlot: "/images/fancy lahenga.jpeg",
+    motif: "poshak",
+    description:
+      "Authentic traditional Rajasthani poshak embellished with intricate gotta patti, kundan accents, and bordered odhani.",
+  },
+  {
+    id: "lss-05",
+    slug: "rani-orange-bridal-kalidar-lehenga",
+    name: "Rani & Tangerine Bridal Kalidar Lehenga",
+    category: "bridal-lehenga",
+    categoryLabel: "Bridal Lehenga",
+    bestseller: true,
+    featured: false,
+    fabric: "Silk Blend",
+    work: "All-Over Golden Floral Jaal & Heavy Hem",
+    color: "Rani Pink & Tangerine Orange",
+    occasion: "Wedding & Bridal",
+    blouse: "Embroidered Choli & Bordered Bridal Veil",
+    delivery: "View at Dhanpuri Showroom",
+    image: "/images/bridal.jpeg",
+    imageSlot: "/images/bridal.jpeg",
+    motif: "bridal",
+    description:
+      "Alternating rani pink and tangerine orange panelled bridal lehenga richly embellished with gold embroidery.",
+  },
+  {
+    id: "lss-06",
+    slug: "rust-orange-silver-zari-heavy-lehenga",
+    name: "Rust Orange Silver-Zari Heavy Lehenga",
+    category: "bridal-lehenga",
+    categoryLabel: "Bridal Lehenga",
+    bestseller: false,
+    featured: false,
+    fabric: "Georgette Silk",
+    work: "Vertical Silver Zari & Floral Borders",
+    color: "Rust Orange & Silver",
+    occasion: "Wedding & Engagement",
+    blouse: "Embroidered Blouse & Matching Dupatta",
+    delivery: "View at Dhanpuri Showroom",
+    image: "/images/heavy lahenga.jpeg",
+    imageSlot: "/images/heavy lahenga.jpeg",
+    motif: "bridal",
+    description:
+      "Warm rust-orange heavy lehenga crafted with vertical silver-toned floral vines and a wide scalloped border.",
+  },
+  {
+    id: "lss-07",
+    slug: "crimson-ivory-heritage-fancy-lehenga",
+    name: "Crimson & Ivory Heritage Fancy Lehenga",
+    category: "poshak",
+    categoryLabel: "Poshak",
+    bestseller: true,
+    featured: false,
+    fabric: "Silk & Net",
+    work: "Checkered Zari Panels & Floral Motifs",
+    color: "Crimson Red & Ivory",
+    occasion: "Traditional Wedding & Ceremonies",
+    blouse: "Embroidered Choli & Net Veil Dupatta",
+    delivery: "View at Dhanpuri Showroom",
+    image: "/images/fancy lahenga.jpeg",
+    imageSlot: "/images/fancy lahenga.jpeg",
+    motif: "poshak",
+    description:
+      "Traditional crimson and ivory panelled ensemble featuring checkered zari geometry and bordered bridal veil.",
+  },
+  {
+    id: "lss-08",
+    slug: "haldi-yellow-mirror-festive-lehenga",
+    name: "Haldi Yellow Floral Mirror Lehenga",
+    category: "lehenga",
+    categoryLabel: "Lehenga",
+    bestseller: false,
+    featured: false,
+    fabric: "Georgette",
+    work: "Floral Resham Choli & Pleated Skirt",
+    color: "Mustard Haldi Yellow",
+    occasion: "Haldi & Day Wedding",
+    blouse: "Strappy Embroidered Choli & Net Dupatta",
+    delivery: "View at Dhanpuri Showroom",
+    image: "/images/dress2.jpeg",
+    imageSlot: "/images/dress2.jpeg",
+    motif: "lehenga",
+    description:
+      "Bright haldi-yellow tiered lehenga paired with a floral embroidered choli and gota-edged dupatta.",
+  },
+  {
+    id: "lss-09",
+    slug: "multi-hue-mirror-choli-festive-lehenga",
+    name: "Multi-Hue Mirror Choli Festive Lehenga",
+    category: "lehenga",
+    categoryLabel: "Lehenga",
+    bestseller: false,
+    featured: false,
+    fabric: "Crushed Silk Blend",
+    work: "Mirror & Resham Choli with Ombre Dupatta",
+    color: "Orange, Red & Mint",
+    occasion: "Mehendi & Garba / Sangeet",
+    blouse: "Mirror-Work Choli & Shaded Dupatta",
+    delivery: "View at Dhanpuri Showroom",
+    image: "/images/dress.jpeg",
+    imageSlot: "/images/dress.jpeg",
+    motif: "lehenga",
+    description:
+      "Festive striped lehenga paired with a vibrant multicolour mirror-work choli and shaded mint-to-pink dupatta.",
+  },
+  {
+    id: "lss-10",
+    slug: "sage-lavender-embroidered-lehenga",
+    name: "Sage & Lavender Embroidered Lehenga",
+    category: "lehenga",
+    categoryLabel: "Lehenga",
+    bestseller: false,
+    featured: false,
+    fabric: "Embroidered Net",
+    work: "Intricate Floral & Paisley Resham",
+    color: "Sage Green & Lavender",
+    occasion: "Sangeet & Engagement",
+    blouse: "Sleeveless Embroidered Choli & Dupatta",
+    delivery: "View at Dhanpuri Showroom",
+    image: "/images/dress3.jpeg",
+    imageSlot: "/images/dress3.jpeg",
+    motif: "lehenga",
+    description:
+      "Detailed sage green lehenga accented with lavender and silver-toned motifs across the flare and bodice.",
+  },
+  {
+    id: "lss-11",
+    slug: "coral-emerald-striped-festive-lehenga",
+    name: "Coral & Emerald Striped Festive Lehenga",
+    category: "lehenga",
+    categoryLabel: "Lehenga",
+    bestseller: false,
+    featured: false,
+    fabric: "Woven Silk Blend",
+    work: "Multi-Tone Stripes & Heavy Emerald Hem",
+    color: "Coral, Turquoise & Emerald",
+    occasion: "Mehendi & Festive Celebrations",
+    blouse: "Embroidered Coral Choli & Dupatta",
+    delivery: "View at Dhanpuri Showroom",
+    image: "/images/lahnga3.jpeg",
+    imageSlot: "/images/lahnga3.jpeg",
+    motif: "lehenga",
+    description:
+      "Playful multi-striped festive lehenga finished with an ornate emerald and gold geometric border.",
+  },
+  {
+    id: "lss-12",
+    slug: "showroom-bridal-saree-display",
+    name: "Crimson & Teal Zari Saree Showcase",
+    category: "bridal-saree",
+    categoryLabel: "Bridal Saree",
+    bestseller: true,
+    featured: false,
+    fabric: "Pure Silk & Georgette",
+    work: "Zari Borders & Hand-Embroidered Pallu",
+    color: "Crimson Maroon & Peacock Teal",
+    occasion: "Wedding & Bridal Trousseau",
+    blouse: "Matching Unstitched Blouse Piece",
+    delivery: "View at Dhanpuri Showroom",
+    image: "/images/shop.jpeg",
+    imageSlot: "/images/shop.jpeg",
+    motif: "saree",
+    description:
+      "Featured showroom window display showcasing bridal sarees, silk drapes, suits, and festive wear at Lakshmi Saree Sansar.",
+  },
+  {
+    id: "lss-13",
+    slug: "saree-trousseau-rack-collection",
+    name: "Dhanpuri Showroom Saree Collection",
+    category: "saree",
+    categoryLabel: "Sarees",
+    bestseller: false,
+    featured: false,
+    fabric: "Silk, Organza, Georgette & Cotton",
+    work: "Handloom Zari, Printed & Embroidered",
+    color: "Assorted Festive Shades",
+    occasion: "Weddings, Pujas & Daily Elegance",
+    blouse: "Included with Saree",
+    delivery: "View at Dhanpuri Showroom",
+    image: "/images/shop image.jpeg",
+    imageSlot: "/images/shop image.jpeg",
+    motif: "saree",
+    description:
+      "Hundreds of curated sarees across silk, festive, and bridal ranges available to explore in person at our Dhanpuri showroom.",
+  },
+  {
+    id: "lss-14",
+    slug: "showroom-suits-and-festive-collection",
+    name: "Designer Suits & Festive Showroom Edit",
+    category: "suits",
+    categoryLabel: "Suits",
+    bestseller: false,
+    featured: false,
+    fabric: "Silk, Chanderi & Georgette",
+    work: "Embroidered Kurtis, Anarkalis & Dupattas",
+    color: "Assorted Festive Shades",
+    occasion: "Family Functions & Festivals",
+    blouse: "Complete Suit & Dupatta Set",
+    delivery: "View at Dhanpuri Showroom",
+    image: "/images/shop image2.jpeg",
+    imageSlot: "/images/shop image2.jpeg",
+    motif: "suit",
+    description:
+      "Explore stitched and unstitched suits, Anarkalis, and festive ethnic sets inside Lakshmi Saree Sansar.",
+  },
+  {
+    id: "lss-15",
+    slug: "rani-pink-zari-bridal-lehenga",
+    name: "Rani Pink Zari Bridal Lehenga",
+    category: "bridal-lehenga",
+    categoryLabel: "Bridal Lehenga",
+    bestseller: false,
+    featured: false,
+    fabric: "Embroidered Silk Blend",
+    work: "Heavy Zari & Border Work with Embroidered Veil",
+    color: "Rani Pink & Gold",
+    occasion: "Wedding & Bridal",
+    blouse: "Embroidered Bridal Choli & Veil Dupatta",
+    delivery: "View at Dhanpuri Showroom",
+    image: "/images/lahenga.jpeg",
+    imageSlot: "/images/lahenga.jpeg",
+    motif: "bridal",
+    description:
+      "Rani pink bridal lehenga from the Lakshmi Saree Sansar showcase featuring ornate golden embroidery and matching bordered bridal dupatta.",
+  },
+  {
+    id: "lss-16",
+    slug: "sage-olive-resham-sangeet-lehenga",
+    name: "Sage Olive Resham Sangeet Lehenga",
+    category: "lehenga",
+    categoryLabel: "Lehenga",
+    bestseller: false,
+    featured: false,
+    fabric: "Embroidered Net & Silk Lining",
+    work: "Pastel Thread, Sequins & Floral Motifs",
+    color: "Sage Olive & Pastel Lilac",
+    occasion: "Sangeet & Reception",
+    blouse: "Embroidered Choli & Net Dupatta",
+    delivery: "View at Dhanpuri Showroom",
+    image: "/images/sangeet lahenga.jpeg",
+    imageSlot: "/images/sangeet lahenga.jpeg",
+    motif: "lehenga",
+    description:
+      "Sage olive sangeet lehenga adorned with delicate pastel threadwork, scalloped embroidery, and a matching bordered net dupatta.",
+  },
+  {
+    id: "lss-17",
+    slug: "maroon-pleated-ready-to-wear-saree",
+    name: "Maroon Pleated Ready-to-Wear Party Saree",
+    category: "party-wear",
+    categoryLabel: "Party Wears",
+    bestseller: false,
+    featured: false,
+    fabric: "Pleated Crush Silk Blend",
+    work: "Structured Belted Drape & Striped Bodice",
+    color: "Wine Maroon",
+    occasion: "Party & Cocktail Evening",
+    blouse: "Pre-Draped Saree & Designer Blouse",
+    delivery: "View at Dhanpuri Showroom",
+    image: "/images/ready to wear.jpeg",
+    imageSlot: "/images/ready to wear.jpeg",
+    motif: "party",
+    description:
+      "Contemporary maroon pre-pleated ready-to-wear party saree featuring a sculpted shoulder drape and belted waist.",
+  },
+];
+
+export const COLLECTIONS = [
+  {
+    id: "royal-bridal-edit",
+    title: "Bridal Lehenga Edit",
+    eyebrow: "Wedding Showcase",
+    description:
+      "Heavy zardozi, velvet, and kalidar bridal lehengas curated for wedding ceremonies and bridal trousseaus.",
+    categories: ["bridal-lehenga"],
+    motif: "bridal",
+    image: "/images/new lahenga.jpeg",
+    imageSlot: "/images/new lahenga.jpeg",
+  },
+  {
+    id: "sangeet-festive-lehengas",
+    title: "Sangeet & Festive Lehengas",
+    eyebrow: "Haldi, Mehendi & Sangeet",
+    description:
+      "Mirror work, pastel resham, and striped festive lehengas designed for joyful pre-wedding celebrations.",
+    categories: ["lehenga"],
+    motif: "lehenga",
+    image: "/images/sangeet lahenga.jpeg",
+    imageSlot: "/images/sangeet lahenga.jpeg",
+  },
+  {
+    id: "sarees-and-suits-showroom",
+    title: "Sarees, Suits & Poshak",
+    eyebrow: "Showroom Classics",
+    description:
+      "Bridal sarees, silk drapes, traditional poshaks, and festive suits displayed at our Dhanpuri showroom.",
+    categories: ["saree", "bridal-saree", "suits", "poshak"],
+    motif: "saree",
+    image: "/images/shop.jpeg",
+    imageSlot: "/images/shop.jpeg",
+  },
+  {
+    id: "party-ready-drapes",
+    title: "Ready-to-Wear & Party Wear",
+    eyebrow: "Modern Indian Drapes",
+    description:
+      "Pre-pleated ready-to-wear sarees and evening silhouettes for receptions and cocktail celebrations.",
+    categories: ["party-wear"],
+    motif: "party",
+    image: "/images/ready to wear.jpeg",
+    imageSlot: "/images/ready to wear.jpeg",
+  },
+];
+
+export const STYLING_LOOKS = [
+  {
+    id: "look-pheras",
+    title: "Wedding Bridal",
+    subtitle: "Veiled Bridal Lehengas",
+    description:
+      "Rich maroon, rani pink, and tangerine bridal lehengas styled with bordered bridal dupattas.",
+    category: "bridal-lehenga",
+    rotation: "md:-rotate-2",
+    motif: "bridal",
+    image: "/images/lahenga.jpeg",
+    imageSlot: "/images/lahenga.jpeg",
+  },
+  {
+    id: "look-mehendi",
+    title: "Haldi & Sangeet",
+    subtitle: "Resham & Mirror Lehengas",
+    description:
+      "Vibrant haldi-yellow and pastel sage lehengas crafted for comfortable dancing and daytime rituals.",
+    category: "lehenga",
+    rotation: "md:rotate-1",
+    motif: "lehenga",
+    image: "/images/dress2.jpeg",
+    imageSlot: "/images/dress2.jpeg",
+  },
+  {
+    id: "look-reception",
+    title: "Party & Reception",
+    subtitle: "Ready-to-Wear Drapes",
+    description:
+      "Structured pre-pleated party wear sarees and evening ensembles for effortless celebration styling.",
+    category: "party-wear",
+    rotation: "md:rotate-2",
+    motif: "party",
+    image: "/images/ready to wear.jpeg",
+    imageSlot: "/images/ready to wear.jpeg",
+  },
+];
+
+export const CUSTOMER_SERVICES = [
+  {
+    id: "srv-ac",
+    title: "Air-Conditioned Showroom",
+    subtitle: "Cool & Relaxed Shopping",
+    description:
+      "Enjoy browsing sarees, bridal lehengas, and festive wear comfortably in our fully air-conditioned Dhanpuri showroom.",
+  },
+  {
+    id: "srv-seating",
+    title: "Best Sitting Arrangement",
+    subtitle: "Comfort for Whole Family",
+    description:
+      "Spacious cushioned gaddi & sofa seating arranged so brides and families can take their time comparing outfits with ease.",
+  },
+  {
+    id: "srv-wedding",
+    title: "Full Wedding Outfits in One Place",
+    subtitle: "Complete Trousseau Destination",
+    description:
+      "Find bridal lehengas, bridal sarees, sangeet & haldi outfits, suits, poshaks, and party wears all under one roof.",
+  },
+  {
+    id: "srv-rates",
+    title: "Best Quality at Affordable Rates",
+    subtitle: "Honest Value & Fine Cloths",
+    description:
+      "Handpicked fabrics and detailed embroidery offering dependable quality and elegant style at fair, affordable prices.",
+  },
+  {
+    id: "srv-bulk",
+    title: "Bulk & Wholesale Cloth Orders",
+    subtitle: "Wedding, Gifting & Bulk Supply",
+    description:
+      "We also supply sarees, suits, lehengas, and festive cloths in bulk quantities for weddings, family gifting, and bulk buyers at best rates.",
+  },
+];
+
+export const CUSTOMER_REVIEWS = [
+  {
+    id: "rev-1",
+    name: "Sunita Verma",
+    location: "Dhanpuri",
+    tag: "Bridal & Wedding Shopping",
+    rating: 5,
+    quote:
+      "We found all our wedding outfits in one place — from bridal lehenga to family sarees. The AC showroom and comfortable sitting made shopping effortless.",
+  },
+  {
+    id: "rev-2",
+    name: "Priya Tiwari",
+    location: "Dhanpuri",
+    tag: "Sarees & Suits",
+    rating: 5,
+    quote:
+      "Very good quality dresses at genuinely affordable rates. Ramakant ji and the staff patiently showed us every colour and design.",
+  },
+  {
+    id: "rev-3",
+    name: "Anjali Gupta",
+    location: "Shahdol",
+    tag: "Sangeet Lehenga & Party Wear",
+    rating: 5,
+    quote:
+      "Best showroom near NDC College for lehengas, ready-to-wear sarees, and poshaks. Clean sitting arrangement and great hospitality.",
+  },
+];
