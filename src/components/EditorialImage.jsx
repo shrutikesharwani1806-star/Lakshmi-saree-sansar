@@ -30,6 +30,7 @@ export default function EditorialImage({
   cardData = null,
   badgeText,
   showSlotHint = true,
+  priority = false,
 }) {
   const { isOwnerLoggedIn, setActiveImageAction, slotTextOverrides } =
     useStore();
@@ -165,8 +166,9 @@ export default function EditorialImage({
           src={src}
           alt={alt || MOTIF_TITLES[motif] || "Lakshmi Saree Sansar"}
           draggable={false}
-          loading="lazy"
+          loading="eager"
           decoding="async"
+          fetchPriority={priority ? "high" : "auto"}
           style={{
             "--lss-pos-mobile": savedFocalPosition || defaultImgPosition,
             "--lss-pos-laptop":

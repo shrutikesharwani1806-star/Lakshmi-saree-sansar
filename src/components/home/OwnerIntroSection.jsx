@@ -38,6 +38,7 @@ export default function OwnerIntroSection() {
                 variant="dark"
                 imgPosition="object-center"
                 badgeText={`Opened ${STORE_INFO.openedDate}`}
+                priority
                 className="aspect-[3/4] w-full max-h-[650px] rounded-xl"
               />
             </div>

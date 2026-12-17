@@ -376,7 +376,10 @@ export function StoreProvider({ children }) {
     setExpiredLog(cleaned.nextLog);
     setHydrated(true);
 
-    syncLiveData(false);
+    const syncTimer = setTimeout(() => {
+      syncLiveData(false);
+    }, 50);
+    return () => clearTimeout(syncTimer);
   }, []);
 
   useEffect(() => {
