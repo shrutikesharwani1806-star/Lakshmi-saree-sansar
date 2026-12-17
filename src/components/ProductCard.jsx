@@ -1,13 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, Camera, Heart } from "lucide-react";
+import { ArrowUpRight, Camera, Heart, Trash2 } from "lucide-react";
 import EditorialImage from "@/components/EditorialImage";
 import { useStore } from "@/context/StoreContext";
 
 export default function ProductCard({ product, theme = "dark" }) {
-  const { toggleWishlist, isInWishlist, isAdmin, setActiveImageAction } =
-    useStore();
+  const {
+    toggleWishlist,
+    isInWishlist,
+    isAdmin,
+    setActiveImageAction,
+    removeDressCard,
+  } = useStore();
   const wishlisted = isInWishlist(product.id);
   const isDark = theme === "dark";
 
@@ -19,6 +24,19 @@ export default function ProductCard({ product, theme = "dark" }) {
           : "border border-maroon-800/15 bg-ivory-50 hover:border-gold-600/50 hover:shadow-card"
       }`}
     >
+      {/* Admin Delete Card Button */}
+      {isAdmin && (
+        <button
+          type="button"
+          onClick={() => removeDressCard(product.id)}
+          aria-label={`Delete ${product.name} card`}
+          title="Admin: Delete this card permanently"
+          className="absolute right-12 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-red-300/70 bg-red-950/85 text-red-200 backdrop-blur-sm transition hover:bg-red-600 hover:text-white"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+      )}
+
       {/* Shortlist / Favorite Button */}
       <button
         type="button"

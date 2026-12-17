@@ -36,6 +36,7 @@ export default function AdminImageController() {
     uploadSlotImage,
     deleteImageSlot,
     editDressCard,
+    removeDressCard,
     editCollection,
     updateSlotText,
   } = useStore();
@@ -359,6 +360,21 @@ export default function AdminImageController() {
                   >
                     <Type className="h-4 w-4" />
                     <span>Edit Card Text</span>
+                  </button>
+                )}
+
+                {/* Delete Entire Dress Card (when editing a dress card) */}
+                {activeImageAction.cardData?.kind === "dress" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      removeDressCard(activeImageAction.cardData.id);
+                      closeModal();
+                    }}
+                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-red-500/70 bg-red-900/75 py-2.5 text-xs font-semibold text-red-100 transition hover:bg-red-700"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    <span>Delete Entire Card (Removes from Database)</span>
                   </button>
                 )}
 
