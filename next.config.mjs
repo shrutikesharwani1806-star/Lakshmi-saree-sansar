@@ -28,6 +28,15 @@ const nextConfig = {
           },
         ],
       },
+      {
+        source: "/api/(store|reviews|auth|admin)(.*)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-store, no-cache, must-revalidate",
+          },
+        ],
+      },
     ];
   },
 };
