@@ -48,11 +48,8 @@ export default function SignInPage() {
           ? nextUrl
           : "/owner"
         : "/";
-    if (typeof window !== "undefined") {
-      window.location.assign(targetUrl);
-    } else {
-      router.push(targetUrl);
-    }
+    router.push(targetUrl);
+    router.refresh();
   };
 
   return (

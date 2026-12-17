@@ -79,11 +79,22 @@ export default function TopSellersSection() {
         </div>
 
         {/* Responsive Product Grid */}
-        <div className="mt-[4vh] grid grid-cols-1 gap-[3.5vw] sm:grid-cols-2 sm:gap-[2.2vw] lg:grid-cols-4 lg:gap-[1.5vw]">
-          {topSellers.map((product) => (
-            <ProductCard key={product.id} product={product} theme="dark" />
-          ))}
-        </div>
+        {topSellers.length > 0 ? (
+          <div className="mt-[4vh] grid grid-cols-1 gap-[3.5vw] sm:grid-cols-2 sm:gap-[2.2vw] lg:grid-cols-4 lg:gap-[1.5vw]">
+            {topSellers.map((product) => (
+              <ProductCard key={product.id} product={product} theme="dark" />
+            ))}
+          </div>
+        ) : (
+          <div className="mt-[4vh] rounded-2xl border border-gold-400/20 bg-maroon-950/60 px-6 py-10 text-center">
+            <p className="font-serif text-xl text-gold-300">
+              No live dresses added in this category yet
+            </p>
+            <p className="mt-1 text-xs text-ivory-200/80">
+              Live showroom creations uploaded by the admin appear here immediately.
+            </p>
+          </div>
+        )}
       </div>
     </section>
   );

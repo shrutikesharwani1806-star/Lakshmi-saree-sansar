@@ -1,5 +1,7 @@
 import CollectionsClient from "@/components/collections/CollectionsClient";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Heritage Collections | Lakshmi Saree Sansar",
   description:

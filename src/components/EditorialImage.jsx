@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Camera, Sparkles } from "lucide-react";
 import { CONSTANT_SLOT_IDS } from "@/data/railDefaults";
 import { useStore } from "@/context/StoreContext";
@@ -35,8 +35,13 @@ export default function EditorialImage({
   const { isOwnerLoggedIn, setActiveImageAction, slotTextOverrides } =
     useStore();
   const [pressing, setPressing] = useState(false);
+  const [imgError, setImgError] = useState(false);
   const timerRef = useRef(null);
   const longPressFiredRef = useRef(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [src]);
 
   const isConstantSlot = Boolean(slotId && CONSTANT_SLOT_IDS.includes(slotId));
   const canAdminManage = Boolean(isOwnerLoggedIn && slotId && !isConstantSlot);
@@ -46,7 +51,12 @@ export default function EditorialImage({
   const savedLaptopFocal = slotId
     ? slotTextOverrides?.[slotId]?.laptopFocalPosition
     : undefined;
-  const isOwnerUploadedCrop = Boolean(src && src.startsWith("data:"));
+  const isOwnerUploadedCrop = Boolean(
+    src &&
+      (src.startsWith("data:") ||
+        src.startsWith("/uploads/") ||
+        src.startsWith("/api/media/"))
+  );
   const laptopWantsCover =
     Boolean(savedLaptopFocal && savedLaptopFocal !== "contain");
 
@@ -137,7 +147,7 @@ export default function EditorialImage({
     );
   }
 
-  if (src) {
+  if (src && !imgError) {
     return (
       <div
         onPointerDown={startPress}
@@ -169,6 +179,7 @@ export default function EditorialImage({
           loading="eager"
           decoding="async"
           fetchPriority={priority ? "high" : "auto"}
+          onError={() => setImgError(true)}
           style={{
             "--lss-pos-mobile": savedFocalPosition || defaultImgPosition,
             "--lss-pos-laptop":

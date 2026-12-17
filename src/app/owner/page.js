@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Bell,
@@ -85,6 +86,7 @@ function formatDate(ts) {
 }
 
 export default function OwnerStudioPage() {
+  const router = useRouter();
   const {
     dbConnected,
     dbError,
@@ -124,6 +126,7 @@ export default function OwnerStudioPage() {
     addCustomDress,
     removeCustomDress,
     addCustomCollection,
+    editCollection,
     removeCustomCollection,
     uploadedRecords,
     expiringSoonItems,
@@ -198,7 +201,8 @@ export default function OwnerStudioPage() {
   const [usersLoading, setUsersLoading] = useState(false);
   const [usersError, setUsersError] = useState("");
 
-  // TAB 4: Add Collection form state
+  // TAB 4: Add / Update Collection form state
+  const [editingColId, setEditingColId] = useState(null);
   const [colTitle, setColTitle] = useState("");
   const [colEyebrow, setColEyebrow] = useState("");
   const [colDescription, setColDescription] = useState("");
@@ -256,6 +260,26 @@ export default function OwnerStudioPage() {
       );
     } catch (err) {
       setUsersError(err?.message || "Failed to update role.");
+    }
+  };
+
+  const handleDeleteUser = async (userId, userName) => {
+    setUsersError("");
+    try {
+      const res = await fetch("/api/admin/users", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setUsersError(data.error || "Could not delete user.");
+        return;
+      }
+      setAdminUsersList((prev) => prev.filter((u) => u.id !== userId));
+      showToast(`Deleted user ${userName || ""} from MongoDB`);
+    } catch (err) {
+      setUsersError(err?.message || "Failed to delete user.");
     }
   };
 
@@ -517,6 +541,23 @@ export default function OwnerStudioPage() {
   const handleAddCollectionSubmit = (e) => {
     e.preventDefault();
     if (!colTitle.trim()) return;
+    if (editingColId) {
+      const ok = editCollection(editingColId, {
+        title: colTitle.trim(),
+        eyebrow: colEyebrow.trim() || "Showroom Collection",
+        description: colDescription.trim(),
+        categories: [colCategory],
+        ...(colImage ? { image: colImage } : {}),
+      });
+      if (ok) {
+        setEditingColId(null);
+        setColTitle("");
+        setColEyebrow("");
+        setColDescription("");
+        setColImage("");
+      }
+      return;
+    }
     const ok = addCustomCollection({
       title: colTitle,
       eyebrow: colEyebrow,
@@ -873,7 +914,10 @@ export default function OwnerStudioPage() {
             </Link>
             <button
               type="button"
-              onClick={logoutOwner}
+              onClick={async () => {
+                await logoutOwner();
+                router.replace("/sign-in");
+              }}
               className="inline-flex items-center gap-1.5 rounded-md bg-gold-400 px-4 py-2 text-xs font-semibold text-maroon-950 hover:bg-gold-300"
             >
               <LogOut className="h-3.5 w-3.5" />
@@ -2354,9 +2398,26 @@ export default function OwnerStudioPage() {
               onSubmit={handleAddCollectionSubmit}
               className="space-y-4 rounded-2xl border border-maroon-800/15 bg-ivory-50 p-6 shadow-card lg:col-span-6"
             >
-              <h2 className="font-serif text-2xl font-medium text-maroon-900">
-                Create a New Seasonal Collection
-              </h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-serif text-2xl font-medium text-maroon-900">
+                  {editingColId ? "Edit Collection" : "Create a New Seasonal Collection"}
+                </h2>
+                {editingColId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingColId(null);
+                      setColTitle("");
+                      setColEyebrow("");
+                      setColDescription("");
+                      setColImage("");
+                    }}
+                    className="rounded-md border border-maroon-800/25 px-3 py-1 text-xs font-medium text-maroon-900 hover:bg-ivory-200"
+                  >
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
 
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-maroon-900">
@@ -2450,26 +2511,26 @@ export default function OwnerStudioPage() {
                 type="submit"
                 className="w-full rounded-lg bg-maroon-800 py-3 text-sm font-semibold text-ivory-50 hover:bg-maroon-700"
               >
-                Create New Collection
+                {editingColId ? "Save Collection Updates" : "Create New Collection"}
               </button>
             </form>
 
             <div className="space-y-4 rounded-2xl border border-maroon-800/15 bg-ivory-50 p-6 shadow-card lg:col-span-6">
               <h3 className="font-serif text-2xl font-medium text-maroon-900">
-                Your Custom Collections ({customCollections.length})
+                All Live Collections ({collections.length})
               </h3>
-              {customCollections.length === 0 ? (
+              {collections.length === 0 ? (
                 <p className="text-sm text-ink-muted">
-                  No custom collections added yet.
+                  No collections active right now. Create a new collection on the left.
                 </p>
               ) : (
                 <div className="space-y-3">
-                  {customCollections.map((col) => (
+                  {collections.map((col) => (
                     <div
                       key={col.id}
-                      className="flex items-center justify-between gap-4 rounded-xl border border-maroon-800/15 bg-white p-4"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-maroon-800/15 bg-white p-4"
                     >
-                      <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
                         {col.image && (
                           <img
                             src={col.image}
@@ -2486,14 +2547,36 @@ export default function OwnerStudioPage() {
                           </p>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => removeCustomCollection(col.id)}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-md border border-red-300 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        <span>Remove</span>
-                      </button>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingColId(col.id);
+                            setColTitle(col.title || "");
+                            setColEyebrow(col.eyebrow || "");
+                            setColDescription(col.description || "");
+                            setColCategory(col.categories?.[0] || CATEGORIES[0].id);
+                            setColImage(col.image || "");
+                          }}
+                          className="inline-flex items-center gap-1 rounded-md border border-maroon-800/25 px-3 py-1.5 text-xs font-medium text-maroon-900 hover:bg-ivory-200"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editingColId === col.id) {
+                              setEditingColId(null);
+                            }
+                            removeCustomCollection(col.id);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-md border border-red-300 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -2569,18 +2652,30 @@ export default function OwnerStudioPage() {
                         {acc.email} • {acc.phone}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleToggleUserRole(
-                          acc.id,
-                          acc.role === "admin" ? "user" : "admin"
-                        )
-                      }
-                      className="rounded-lg border border-maroon-800/25 px-3 py-1.5 text-xs font-semibold text-maroon-900 transition hover:bg-maroon-800 hover:text-ivory-50"
-                    >
-                      {acc.role === "admin" ? "Set as User" : "Make Admin"}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleToggleUserRole(
+                            acc.id,
+                            acc.role === "admin" ? "user" : "admin"
+                          )
+                        }
+                        className="rounded-lg border border-maroon-800/25 px-3 py-1.5 text-xs font-semibold text-maroon-900 transition hover:bg-maroon-800 hover:text-ivory-50"
+                      >
+                        {acc.role === "admin" ? "Set as User" : "Make Admin"}
+                      </button>
+                      {String(currentUser?.id || "") !== String(acc.id) && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteUser(acc.id, acc.name)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-red-300 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-600 hover:text-white"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Delete</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

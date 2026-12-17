@@ -92,6 +92,10 @@ const clothingStoreJsonLd = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <link rel="preload" as="image" href="/images/shop outside.jpeg" />
+        <link rel="preload" as="image" href="/images/owner image.jpeg" />
+      </head>
       <body
         suppressHydrationWarning
         className="flex min-h-screen flex-col bg-ivory-100 text-ink-dark antialiased"

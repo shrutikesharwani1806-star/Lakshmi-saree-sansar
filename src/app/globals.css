@@ -192,7 +192,8 @@ body {
   animation: lssCategoryFlow var(--lss-flow-duration, 32s) linear infinite;
 }
 
-.animate-lss-category-flow:hover {
+.animate-lss-category-flow:hover,
+.animate-lss-category-flow:focus-within {
   animation-play-state: paused;
 }
 

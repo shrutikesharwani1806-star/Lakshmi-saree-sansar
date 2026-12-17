@@ -4,9 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import {
   CATEGORIES,
   COLLECTIONS,
-  CUSTOMER_REVIEWS,
   HERITAGE_EDIT,
-  PRODUCTS,
   STORE_INFO,
   STYLING_LOOKS,
   getSuggestedDescription,
@@ -23,43 +21,26 @@ export { CONSTANT_SLOT_IDS, COVER_SLOT_IDS, DEFAULT_RAIL_CARDS, isPermanentCover
 const THREE_MONTHS_MS = 90 * 24 * 60 * 60 * 1000; // 90 days (~3 months)
 const EXPIRY_WARNING_MS = 14 * 24 * 60 * 60 * 1000; // Notify within last 14 days
 
-// Frontend password hashing using Web Crypto SHA-256 (with safe deterministic fallback)
-async function hashPassword(plainText, salt = "lss-dhanpuri-2024") {
-  const input = `${salt}:${plainText}`;
-  if (typeof window !== "undefined" && window.crypto?.subtle) {
-    const encoded = new TextEncoder().encode(input);
-    const digest = await window.crypto.subtle.digest("SHA-256", encoded);
-    return Array.from(new Uint8Array(digest))
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-  }
-  let hash = 2166136261;
-  for (let i = 0; i < input.length; i++) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `fb-${(hash >>> 0).toString(16)}`;
-}
-
-const DEFAULT_RAIL_CARDS_UNUSED = null;
-
 const STORAGE_KEYS = {
   shortlist: "lss_shortlist",
-  users: "lss_users",
-  authSession: "lss_auth_session",
-  uploads: "lss_owner_uploads",
-  deletedSlots: "lss_owner_deleted_slots",
-  slotTextOverrides: "lss_owner_slot_text_overrides",
-  customDresses: "lss_owner_custom_dresses",
-  dressOverrides: "lss_owner_dress_overrides",
-  hiddenDressIds: "lss_owner_hidden_dresses",
-  railCards: "lss_owner_rail_cards",
-  customCategories: "lss_owner_custom_categories",
-  customCollections: "lss_owner_custom_collections",
-  expiredLog: "lss_owner_expired_log",
-  customReviews: "lss_customer_reviews",
-  deletedReviewIds: "lss_deleted_review_ids",
 };
+
+const LEGACY_LOCAL_KEYS = [
+  "lss_users",
+  "lss_auth_session",
+  "lss_owner_uploads",
+  "lss_owner_deleted_slots",
+  "lss_owner_slot_text_overrides",
+  "lss_owner_custom_dresses",
+  "lss_owner_dress_overrides",
+  "lss_owner_hidden_dresses",
+  "lss_owner_rail_cards",
+  "lss_owner_custom_categories",
+  "lss_owner_custom_collections",
+  "lss_owner_expired_log",
+  "lss_customer_reviews",
+  "lss_deleted_review_ids",
+];
 
 function safeRead(key, fallback) {
   try {
@@ -102,16 +83,20 @@ export function StoreProvider({ children }) {
   const [customReviews, setCustomReviews] = useState([]);
   const [deletedReviewIds, setDeletedReviewIds] = useState([]);
 
-  // Media & Catalog state
+  // Media & Catalog state (Live MongoDB only)
+  const [storeLoaded, setStoreLoaded] = useState(false);
   const [uploads, setUploads] = useState({});
   const [deletedSlots, setDeletedSlots] = useState({});
   const [slotTextOverrides, setSlotTextOverrides] = useState({});
   const [customDresses, setCustomDresses] = useState([]);
   const [dressOverrides, setDressOverrides] = useState({});
   const [hiddenDressIds, setHiddenDressIds] = useState([]);
-  const [railCards, setRailCards] = useState(DEFAULT_RAIL_CARDS);
+  const [railCards, setRailCards] = useState([]);
   const [customCategories, setCustomCategories] = useState([]);
+  const [hiddenCategoryIds, setHiddenCategoryIds] = useState([]);
   const [customCollections, setCustomCollections] = useState([]);
+  const [collectionOverrides, setCollectionOverrides] = useState({});
+  const [hiddenCollectionIds, setHiddenCollectionIds] = useState([]);
   const [expiredLog, setExpiredLog] = useState([]);
   const [hydrated, setHydrated] = useState(false);
 
@@ -224,43 +209,59 @@ export function StoreProvider({ children }) {
       setRailCards(s.railCards);
     }
     if (Array.isArray(s.customCategories)) setCustomCategories(s.customCategories);
+    if (Array.isArray(s.hiddenCategoryIds)) setHiddenCategoryIds(s.hiddenCategoryIds);
     if (Array.isArray(s.customCollections)) setCustomCollections(s.customCollections);
+    if (s.collectionOverrides) setCollectionOverrides(s.collectionOverrides);
+    if (Array.isArray(s.hiddenCollectionIds)) setHiddenCollectionIds(s.hiddenCollectionIds);
     if (Array.isArray(s.expiredLog)) setExpiredLog(s.expiredLog);
+    setStoreLoaded(true);
   };
 
-  const syncStoreMutation = (action, payload = {}) => {
+  const syncStoreMutation = (action, payload = {}, successToast = "") => {
     mutationQueueRef.current = mutationQueueRef.current.then(async () => {
       try {
         const res = await fetch("/api/store/mutate", {
           method: "POST",
+          credentials: "same-origin",
+          cache: "no-store",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action, payload }),
         });
         const data = await res.json();
         if (res.ok && data.ok && data.state) {
-          setDbConnected(Boolean(data.dbConnected));
-          setDbError(
-            data.dbConnected
-              ? ""
-              : "Using local server persistence until MongoDB Atlas connects."
-          );
+          setDbConnected(true);
+          setDbError("");
           applyServerStoreState(data.state);
-        } else if (res.status >= 500) {
-          setDbConnected(false);
+          if (successToast) {
+            showToast(successToast);
+          }
+          return { ok: true };
+        } else {
+          if (res.status >= 500) {
+            setDbConnected(false);
+            setDbError(data.error || "MongoDB connection unavailable.");
+          }
+          showToast(data.error || "Could not save change to MongoDB.");
+          // Re-sync live server state so UI never shows unsaved phantom cards
+          syncLiveData(false);
+          return { ok: false, error: data.error };
         }
       } catch {
-        // keep optimistic local state if network fails
+        setDbConnected(false);
+        showToast("Network error while saving to MongoDB.");
+        return { ok: false, error: "Network error" };
       }
     });
     return mutationQueueRef.current;
   };
 
-  const syncLiveData = async (notify = false) => {
+  const syncLiveData = async (notify = false, attempt = 0) => {
     try {
+      const bust = Date.now();
       const [meRes, revRes, storeRes] = await Promise.all([
-        fetch("/api/auth/me"),
-        fetch("/api/reviews"),
-        fetch("/api/store"),
+        fetch(`/api/auth/me?_ts=${bust}`, { credentials: "same-origin", cache: "no-store" }),
+        fetch(`/api/reviews?_ts=${bust}`, { cache: "no-store" }),
+        fetch(`/api/store?_ts=${bust}`, { cache: "no-store" }),
       ]);
       const [meData, revData, storeData] = await Promise.all([
         meRes.json().catch(() => ({})),
@@ -269,38 +270,16 @@ export function StoreProvider({ children }) {
       ]);
 
       if (meRes.ok && meData.ok) {
-        const resolvedDb =
-          typeof storeData.dbConnected === "boolean"
-            ? storeData.dbConnected
-            : typeof revData.dbConnected === "boolean"
-            ? revData.dbConnected
-            : meData.dbConnected;
-        if (typeof resolvedDb === "boolean") {
-          setDbConnected(resolvedDb);
-          setDbError(
-            resolvedDb
-              ? ""
-              : meData.error ||
-                  "MongoDB Atlas IP not whitelisted yet (using local server persistence)."
-          );
-        }
+        const isLiveDb = Boolean(meData.dbConnected);
+        setDbConnected(isLiveDb);
+        setDbError(isLiveDb ? "" : meData.error || "MongoDB database unavailable.");
         if (typeof meData.userCount === "number") {
           setUserCount(meData.userCount);
         }
-        if (meData.user) {
-          setCurrentUser(meData.user);
-          safeWrite(STORAGE_KEYS.authSession, meData.user);
-        } else {
-          setCurrentUser(null);
-          try {
-            localStorage.removeItem(STORAGE_KEYS.authSession);
-          } catch {
-            // ignore
-          }
-        }
+        setCurrentUser(meData.user || null);
         if (notify) {
           showToast(
-            resolvedDb
+            isLiveDb
               ? "Connected to MongoDB Atlas!"
               : "Atlas still unreachable — whitelist your IP in MongoDB Atlas Network Access."
           );
@@ -308,6 +287,7 @@ export function StoreProvider({ children }) {
       } else {
         setDbConnected(false);
         setDbError(meData.error || "MongoDB Atlas not reachable yet.");
+        setCurrentUser(null);
         if (notify) {
           showToast("MongoDB Atlas not reachable yet.");
         }
@@ -317,12 +297,25 @@ export function StoreProvider({ children }) {
         setServerReviews(revData.reviews);
       }
 
-      if (storeRes.ok && storeData.state) {
+      if (storeRes.ok && storeData.ok && storeData.dbConnected && storeData.state) {
         applyServerStoreState(storeData.state);
+      } else if (attempt === 0) {
+        setTimeout(() => {
+          syncLiveData(false, 1);
+        }, 1200);
+      } else {
+        setStoreLoaded(true);
       }
     } catch (err) {
       setDbConnected(false);
       setDbError(err?.message || "MongoDB connection failed.");
+      if (attempt === 0) {
+        setTimeout(() => {
+          syncLiveData(false, 1);
+        }, 1200);
+      } else {
+        setStoreLoaded(true);
+      }
       if (notify) {
         showToast("MongoDB connection check failed.");
       }
@@ -330,127 +323,28 @@ export function StoreProvider({ children }) {
   };
 
   useEffect(() => {
+    try {
+      LEGACY_LOCAL_KEYS.forEach((key) => localStorage.removeItem(key));
+    } catch {
+      // ignore
+    }
     const savedShortlist = safeRead(STORAGE_KEYS.shortlist, []);
-    const savedUsers = safeRead(STORAGE_KEYS.users, []);
-    const savedSession = safeRead(STORAGE_KEYS.authSession, null);
-    const savedCustomReviews = safeRead(STORAGE_KEYS.customReviews, []);
-    const savedDeletedReviews = safeRead(STORAGE_KEYS.deletedReviewIds, []);
-    const savedUploads = safeRead(STORAGE_KEYS.uploads, {});
-    const savedDeleted = safeRead(STORAGE_KEYS.deletedSlots, {});
-    const savedSlotTexts = safeRead(STORAGE_KEYS.slotTextOverrides, {});
-    const savedDresses = safeRead(STORAGE_KEYS.customDresses, []);
-    const savedOverrides = safeRead(STORAGE_KEYS.dressOverrides, {});
-    const savedHidden = safeRead(STORAGE_KEYS.hiddenDressIds, []);
-    const savedRail = safeRead(STORAGE_KEYS.railCards, DEFAULT_RAIL_CARDS);
-    const savedCustomCategories = safeRead(STORAGE_KEYS.customCategories, []);
-    const savedCollections = safeRead(STORAGE_KEYS.customCollections, []);
-    const savedLog = safeRead(STORAGE_KEYS.expiredLog, []);
-
-    const cleaned = purgeExpiredMedia(
-      savedUploads,
-      savedDresses,
-      savedCollections,
-      Array.isArray(savedRail) && savedRail.length > 0
-        ? savedRail
-        : DEFAULT_RAIL_CARDS,
-      Array.isArray(savedCustomCategories) ? savedCustomCategories : [],
-      savedLog
-    );
-
     setWishlist(savedShortlist);
-    setUsers(Array.isArray(savedUsers) ? savedUsers : []);
-    setCurrentUser(savedSession || null);
-    setCustomReviews(Array.isArray(savedCustomReviews) ? savedCustomReviews : []);
-    setDeletedReviewIds(
-      Array.isArray(savedDeletedReviews) ? savedDeletedReviews : []
-    );
-    setUploads(cleaned.nextUploads);
-    setDeletedSlots(savedDeleted);
-    setSlotTextOverrides(savedSlotTexts);
-    setCustomDresses(cleaned.nextCustomDresses);
-    setDressOverrides(savedOverrides);
-    setHiddenDressIds(savedHidden);
-    setRailCards(cleaned.nextRailCards);
-    setCustomCategories(cleaned.nextCustomCategories);
-    setCustomCollections(cleaned.nextCustomCollections);
-    setExpiredLog(cleaned.nextLog);
     setHydrated(true);
 
     const syncTimer = setTimeout(() => {
       syncLiveData(false);
-    }, 50);
-    return () => clearTimeout(syncTimer);
+    }, 10);
+
+    return () => {
+      clearTimeout(syncTimer);
+    };
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
     safeWrite(STORAGE_KEYS.shortlist, wishlist);
   }, [wishlist, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    safeWrite(STORAGE_KEYS.users, users);
-  }, [users, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    safeWrite(STORAGE_KEYS.customReviews, customReviews);
-  }, [customReviews, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    safeWrite(STORAGE_KEYS.deletedReviewIds, deletedReviewIds);
-  }, [deletedReviewIds, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    safeWrite(STORAGE_KEYS.uploads, uploads);
-  }, [uploads, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    safeWrite(STORAGE_KEYS.deletedSlots, deletedSlots);
-  }, [deletedSlots, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    safeWrite(STORAGE_KEYS.slotTextOverrides, slotTextOverrides);
-  }, [slotTextOverrides, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    safeWrite(STORAGE_KEYS.customDresses, customDresses);
-  }, [customDresses, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    safeWrite(STORAGE_KEYS.dressOverrides, dressOverrides);
-  }, [dressOverrides, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    safeWrite(STORAGE_KEYS.hiddenDressIds, hiddenDressIds);
-  }, [hiddenDressIds, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    safeWrite(STORAGE_KEYS.railCards, railCards);
-  }, [railCards, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    safeWrite(STORAGE_KEYS.customCollections, customCollections);
-  }, [customCollections, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    safeWrite(STORAGE_KEYS.customCategories, customCategories);
-  }, [customCategories, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    safeWrite(STORAGE_KEYS.expiredLog, expiredLog);
-  }, [expiredLog, hydrated]);
 
   // Periodic check every 60s for 3-month expiry
   useEffect(() => {
@@ -500,7 +394,7 @@ export function StoreProvider({ children }) {
   const isInWishlist = (productId) =>
     wishlist.some((item) => item.id === productId);
 
-  // Auth: Register (MongoDB Atlas primary + local fallback if DB unavailable)
+  // Auth: Register (MongoDB ONLY — no file/local user list)
   const registerUser = async ({ name, email, phone, password }) => {
     const cleanEmail = email.trim().toLowerCase();
     const cleanPhone = normalizePhone(phone);
@@ -521,92 +415,49 @@ export function StoreProvider({ children }) {
     try {
       const res = await fetch("/api/auth/register", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email: cleanEmail, phone: cleanPhone, password }),
       });
       const data = await res.json();
-      if (res.status < 500) {
-        if (!res.ok || !data.ok) {
-          const isDuplicate = res.status === 409 || Boolean(data.alreadyExists);
-          if (isDuplicate) {
-            showToast("Account already exists! Please sign in instead.");
-          }
-          return {
-            ok: false,
-            alreadyExists: isDuplicate,
-            error: data.error || "Registration failed.",
-          };
+      if (!res.ok || !data.ok) {
+        if (res.status >= 500) {
+          setDbConnected(false);
+          setDbError(data.error || "MongoDB connection unavailable.");
         }
-        setDbConnected(Boolean(data.dbConnected));
-        setDbError(data.dbConnected ? "" : "Using local server persistence until MongoDB Atlas connects.");
-        safeWrite(STORAGE_KEYS.authSession, data.user);
-        setCurrentUser(data.user);
-        setUserCount((prev) => (typeof prev === "number" ? prev + 1 : 1));
-        showToast(
-          data.role === "admin"
-            ? `Registered as Admin: ${data.user.name}`
-            : `Welcome, ${data.user.name}! Registered as User.`
-        );
-        return { ok: true, role: data.role, token: data.token };
+        const isDuplicate = res.status === 409 || Boolean(data.alreadyExists);
+        if (isDuplicate) {
+          showToast("Account already exists! Please sign in instead.");
+        }
+        return {
+          ok: false,
+          alreadyExists: isDuplicate,
+          error:
+            data.error ||
+            "Registration requires MongoDB connection. Please try again.",
+        };
       }
-      setDbConnected(false);
-      setDbError(data.error || "MongoDB connection unavailable.");
+      setDbConnected(true);
+      setDbError("");
+      setCurrentUser(data.user);
+      setUserCount((prev) => (typeof prev === "number" ? prev + 1 : 1));
+      showToast(
+        data.role === "admin"
+          ? `Registered as Admin: ${data.user.name}`
+          : `Welcome, ${data.user.name}! Registered as User.`
+      );
+      return { ok: true, role: data.role, token: data.token };
     } catch {
-      // fallback below if network error
-    }
-
-    const currentUsers = safeRead(STORAGE_KEYS.users, users);
-    const duplicate = currentUsers.find(
-      (u) => u.email === cleanEmail || u.phone === cleanPhone
-    );
-    if (duplicate) {
-      showToast("Account already exists! Please sign in instead.");
       return {
         ok: false,
-        alreadyExists: true,
-        error: "Account already exists with this email or mobile number. Please sign in instead.",
+        error: "Unable to reach server for registration. Please try again.",
       };
     }
-
-    const role = currentUsers.length === 0 ? "admin" : "user";
-    const passwordHash = await hashPassword(password);
-    const newUser = {
-      id: `user-${Date.now()}`,
-      name: name.trim(),
-      email: cleanEmail,
-      phone: cleanPhone,
-      passwordHash,
-      role,
-      createdAt: Date.now(),
-    };
-
-    const nextUsers = [...currentUsers, newUser];
-    const session = {
-      id: newUser.id,
-      name: newUser.name,
-      email: newUser.email,
-      phone: newUser.phone,
-      role: newUser.role,
-      loggedInAt: Date.now(),
-    };
-
-    safeWrite(STORAGE_KEYS.users, nextUsers);
-    safeWrite(STORAGE_KEYS.authSession, session);
-    setUsers(nextUsers);
-    setCurrentUser(session);
-    showToast(
-      role === "admin"
-        ? `Registered locally as Admin: ${newUser.name}`
-        : `Welcome, ${newUser.name}! Registered locally as User.`
-    );
-    return { ok: true, role };
   };
 
-  // Auth: Login with Email OR Mobile Number + Password (MongoDB primary + local fallback)
+  // Auth: Login with Email OR Mobile Number + Password (MongoDB ONLY)
   const loginUser = async ({ identifier, password }) => {
     const raw = identifier.trim();
-    const lowerEmail = raw.toLowerCase();
-    const cleanPhone = normalizePhone(raw);
 
     if (!raw || !password) {
       return {
@@ -618,76 +469,44 @@ export function StoreProvider({ children }) {
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ identifier: raw, password }),
       });
       const data = await res.json();
-      if (res.status < 500) {
-        if (!res.ok || !data.ok) {
-          return { ok: false, error: data.error || "Sign in failed." };
+      if (!res.ok || !data.ok) {
+        if (res.status >= 500) {
+          setDbConnected(false);
+          setDbError(data.error || "MongoDB connection unavailable.");
         }
-        setDbConnected(Boolean(data.dbConnected));
-        setDbError(data.dbConnected ? "" : "Using local server persistence until MongoDB Atlas connects.");
-        safeWrite(STORAGE_KEYS.authSession, data.user);
-        setCurrentUser(data.user);
-        showToast(
-          data.role === "admin"
-            ? `Signed in as Admin (${data.user.name})`
-            : `Welcome back, ${data.user.name}!`
-        );
-        return { ok: true, role: data.role, token: data.token };
+        return {
+          ok: false,
+          error: data.error || "Sign in failed. Please check your details.",
+        };
       }
-      setDbConnected(false);
-      setDbError(data.error || "MongoDB connection unavailable.");
+      setDbConnected(true);
+      setDbError("");
+      setCurrentUser(data.user);
+      showToast(
+        data.role === "admin"
+          ? `Signed in as Admin (${data.user.name})`
+          : `Welcome back, ${data.user.name}!`
+      );
+      return { ok: true, role: data.role, token: data.token };
     } catch {
-      // fallback below
-    }
-
-    const currentUsers = safeRead(STORAGE_KEYS.users, users);
-    const found = currentUsers.find(
-      (u) =>
-        u.email === lowerEmail ||
-        (cleanPhone.length >= 10 && u.phone === cleanPhone)
-    );
-    if (!found) {
       return {
         ok: false,
-        error: "No account found with that email or mobile number.",
+        error: "Unable to reach server for sign in. Please try again.",
       };
     }
-
-    const enteredHash = await hashPassword(password);
-    if (found.passwordHash !== enteredHash) {
-      return { ok: false, error: "Incorrect password. Please try again." };
-    }
-
-    const role = found.role === "admin" ? "admin" : "user";
-    const session = {
-      id: found.id,
-      name: found.name,
-      email: found.email,
-      phone: found.phone,
-      role,
-      loggedInAt: Date.now(),
-    };
-    safeWrite(STORAGE_KEYS.authSession, session);
-    setCurrentUser(session);
-    showToast(
-      role === "admin"
-        ? `Signed in as Admin (${found.name})`
-        : `Welcome back, ${found.name}!`
-    );
-    return { ok: true, role };
   };
 
   const logoutUser = async () => {
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
-    } catch {
-      // ignore
-    }
-    try {
-      localStorage.removeItem(STORAGE_KEYS.authSession);
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "same-origin",
+      });
     } catch {
       // ignore
     }
@@ -699,15 +518,13 @@ export function StoreProvider({ children }) {
   const isLoggedIn = Boolean(currentUser);
   const isAdmin = currentUser?.role === "admin";
 
-  // Reviews actions (All users can add, ONLY Admin can delete)
+  // Reviews actions (All users can add, ONLY Admin can delete) - Live MongoDB only
   const reviews = useMemo(() => {
     if (Array.isArray(serverReviews)) {
       return serverReviews;
     }
-    return [...customReviews, ...CUSTOMER_REVIEWS].filter(
-      (rev) => !deletedReviewIds.includes(rev.id)
-    );
-  }, [serverReviews, customReviews, deletedReviewIds]);
+    return [];
+  }, [serverReviews]);
 
   const addReview = async ({ name, location, tag, rating, quote }) => {
     const newReview = {
@@ -722,6 +539,7 @@ export function StoreProvider({ children }) {
     try {
       const res = await fetch("/api/reviews", {
         method: "POST",
+        cache: "no-store",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newReview),
       });
@@ -730,19 +548,15 @@ export function StoreProvider({ children }) {
         setServerReviews((prev) =>
           Array.isArray(prev) ? [data.review, ...prev] : [data.review, ...reviews]
         );
-        showToast("Thank you! Your review has been saved.");
+        showToast("Thank you! Your review has been saved to MongoDB.");
         return data.review;
       }
+      showToast(data.error || "Could not save review to MongoDB.");
+      return null;
     } catch {
-      // fallback to local state
+      showToast("MongoDB database unavailable — review was not saved.");
+      return null;
     }
-
-    setCustomReviews((prev) => [newReview, ...prev]);
-    if (Array.isArray(serverReviews)) {
-      setServerReviews((prev) => [newReview, ...(prev || [])]);
-    }
-    showToast("Thank you for sharing your review!");
-    return newReview;
   };
 
   const deleteReview = async (reviewId) => {
@@ -757,6 +571,7 @@ export function StoreProvider({ children }) {
     try {
       await fetch(`/api/reviews/${encodeURIComponent(reviewId)}`, {
         method: "DELETE",
+        credentials: "same-origin",
       });
     } catch {
       // ignore
@@ -771,17 +586,31 @@ export function StoreProvider({ children }) {
     const now = Date.now();
     const isPermanent = isPermanentCoverOrShopSlot(targetId);
     const nextExpiresAt = isPermanent ? null : now + THREE_MONTHS_MS;
+    const isCustomItem =
+      customDresses.some((d) => d.id === targetId) ||
+      railCards.some((c) => c.id === targetId) ||
+      customCategories.some((c) => c.id === targetId) ||
+      customCollections.some((c) => c.id === targetId);
     const newEntry = {
       dataUrl,
       label,
       uploadedAt: now,
       expiresAt: nextExpiresAt,
     };
-    setUploads((prev) => ({
-      ...prev,
-      [targetId]: newEntry,
-    }));
-    syncStoreMutation("uploadSlotImage", { targetId, label, dataUrl });
+    setUploads((prev) => {
+      const next = { ...prev };
+      if (isCustomItem) {
+        delete next[targetId];
+      } else {
+        next[targetId] = newEntry;
+      }
+      return next;
+    });
+    syncStoreMutation(
+      "uploadSlotImage",
+      { targetId, label, dataUrl },
+      `Saved photo for "${label}" to MongoDB`
+    );
 
     setDeletedSlots((prev) => {
       if (!prev[targetId]) return prev;
@@ -801,6 +630,20 @@ export function StoreProvider({ children }) {
       prev.map((c) =>
         c.id === targetId
           ? { ...c, image: dataUrl, uploadedAt: now, expiresAt: nextExpiresAt }
+          : c
+      )
+    );
+    setCustomCategories((prev) =>
+      prev.map((c) =>
+        c.id === targetId
+          ? { ...c, image: dataUrl, uploadedAt: now, expiresAt: nextExpiresAt }
+          : c
+      )
+    );
+    setCustomCollections((prev) =>
+      prev.map((c) =>
+        c.id === targetId
+          ? { ...c, image: dataUrl, coverUploadedAt: now, coverExpiresAt: null }
           : c
       )
     );
@@ -896,9 +739,28 @@ export function StoreProvider({ children }) {
       const { image, ...textUpdates } = updates;
       if (image !== undefined) {
         if (image) {
-          uploadSlotImage(dressId, textUpdates.name || dressId, image);
+          setUploads((prev) => ({
+            ...prev,
+            [dressId]: {
+              dataUrl: image,
+              label: textUpdates.name || dressId,
+              uploadedAt: now,
+              expiresAt: now + THREE_MONTHS_MS,
+            },
+          }));
+          setDeletedSlots((prev) => {
+            if (!prev[dressId]) return prev;
+            const copy = { ...prev };
+            delete copy[dressId];
+            return copy;
+          });
         } else {
-          removeSlotImage(dressId);
+          setUploads((prev) => {
+            if (!prev[dressId]) return prev;
+            const copy = { ...prev };
+            delete copy[dressId];
+            return copy;
+          });
         }
       }
       setDressOverrides((prev) => ({
@@ -909,8 +771,12 @@ export function StoreProvider({ children }) {
         },
       }));
     }
-    syncStoreMutation("editDressCard", { dressId, updates });
-    showToast(`Saved changes to "${updates.name || "dress card"}"`);
+    syncStoreMutation(
+      "editDressCard",
+      { dressId, updates },
+      `Saved changes to "${updates.name || "dress card"}" in MongoDB`
+    );
+    showToast(`Saving "${updates.name || "dress card"}"...`);
     return true;
   };
 
@@ -1058,8 +924,12 @@ export function StoreProvider({ children }) {
     };
 
     setCustomDresses((prev) => [newDress, ...prev]);
-    syncStoreMutation("addCustomDress", { dress: newDress });
-    showToast(`Published "${newDress.name}"`);
+    syncStoreMutation(
+      "addCustomDress",
+      { dress: newDress },
+      `Saved "${newDress.name}" to MongoDB`
+    );
+    showToast(`Saving "${newDress.name}"...`);
     return true;
   };
 
@@ -1106,11 +976,44 @@ export function StoreProvider({ children }) {
     return true;
   };
 
+  const editCollection = (colId, updates) => {
+    if (!isAdmin) return false;
+    const isCustom = customCollections.some((c) => c.id === colId);
+    if (isCustom) {
+      setCustomCollections((prev) =>
+        prev.map((c) =>
+          c.id === colId ? { ...c, ...updates, coverExpiresAt: null } : c
+        )
+      );
+    } else {
+      setCollectionOverrides((prev) => ({
+        ...prev,
+        [colId]: {
+          ...(prev[colId] || {}),
+          ...updates,
+        },
+      }));
+    }
+    syncStoreMutation(
+      "editCollection",
+      { colId, updates },
+      `Updated collection "${updates.title || "collection"}" in MongoDB`
+    );
+    showToast(`Saving collection updates...`);
+    return true;
+  };
+
   const removeCustomCollection = (colId) => {
-    const target = customCollections.find((c) => c.id === colId);
+    if (!isAdmin) return;
+    const target =
+      customCollections.find((c) => c.id === colId) ||
+      COLLECTIONS.find((c) => c.id === colId);
     setCustomCollections((prev) => prev.filter((c) => c.id !== colId));
-    syncStoreMutation("removeCustomCollection", { colId });
-    if (target) showToast(`Removed collection "${target.title}"`);
+    setHiddenCollectionIds((prev) =>
+      prev.includes(colId) ? prev : [...prev, colId]
+    );
+    syncStoreMutation("removeCollection", { colId });
+    if (target) showToast(`Deleted collection "${target.title}" from database`);
   };
 
   const addCustomCategory = (catInput) => {
@@ -1138,10 +1041,16 @@ export function StoreProvider({ children }) {
   };
 
   const removeCustomCategory = (catId) => {
-    const target = customCategories.find((c) => c.id === catId);
+    if (!isAdmin) return;
+    const target =
+      customCategories.find((c) => c.id === catId) ||
+      CATEGORIES.find((c) => c.id === catId);
     setCustomCategories((prev) => prev.filter((c) => c.id !== catId));
-    syncStoreMutation("removeCustomCategory", { catId });
-    if (target) showToast(`Removed "${target.name}" card`);
+    setHiddenCategoryIds((prev) =>
+      prev.includes(catId) ? prev : [...prev, catId]
+    );
+    syncStoreMutation("removeCategory", { catId });
+    if (target) showToast(`Removed "${target.name}" category`);
   };
 
   const simulateImageAgeDays = (kind, id, ageDays) => {
@@ -1213,34 +1122,22 @@ export function StoreProvider({ children }) {
 
   const resolveSlotSrc = (slotId, fallbackSrc) => {
     if (deletedSlots[slotId]) return "";
-    return uploads[slotId]?.dataUrl || fallbackSrc;
+    if (uploads[slotId]?.dataUrl) return uploads[slotId].dataUrl;
+    if (!storeLoaded && !CONSTANT_SLOT_IDS.includes(slotId)) return "";
+    return fallbackSrc;
   };
 
   const dresses = useMemo(() => {
-    const baseDresses = PRODUCTS.filter(
-      (p) => !hiddenDressIds.includes(p.id)
-    ).map((p) => {
-      const override = uploads[p.id];
-      const textOverride = dressOverrides[p.id] || {};
-      const isDeleted = Boolean(deletedSlots[p.id]);
-      return {
-        ...p,
-        ...textOverride,
-        image: isDeleted ? "" : override ? override.dataUrl : p.image,
-        imageExpiresAt: override ? override.expiresAt : null,
-      };
-    });
-    return [
-      ...customDresses.map((d) => ({
-        ...d,
-        image: deletedSlots[d.id] ? "" : uploads[d.id]?.dataUrl || d.image,
-      })),
-      ...baseDresses,
-    ];
-  }, [customDresses, uploads, dressOverrides, hiddenDressIds, deletedSlots]);
+    return customDresses.map((d) => ({
+      ...d,
+      image: deletedSlots[d.id] ? "" : uploads[d.id]?.dataUrl || d.image,
+    }));
+  }, [customDresses, uploads, deletedSlots]);
 
   const categoriesList = useMemo(() => {
-    const base = CATEGORIES.map((cat) => {
+    const base = CATEGORIES.filter(
+      (cat) => !hiddenCategoryIds.includes(cat.id)
+    ).map((cat) => {
       const slotId = `cat-${cat.id}`;
       const textOv = slotTextOverrides[slotId] || {};
       return {
@@ -1251,31 +1148,49 @@ export function StoreProvider({ children }) {
         image: resolveSlotSrc(slotId, cat.image),
       };
     });
-    const custom = customCategories.map((cat) => {
-      const textOv = slotTextOverrides[cat.slotId] || {};
-      return {
-        ...cat,
-        ...textOv,
-        image: resolveSlotSrc(cat.slotId, cat.image),
-      };
-    });
+    const custom = customCategories
+      .filter((cat) => !hiddenCategoryIds.includes(cat.id))
+      .map((cat) => {
+        const textOv = slotTextOverrides[cat.slotId] || {};
+        return {
+          ...cat,
+          ...textOv,
+          image: resolveSlotSrc(cat.slotId, cat.image),
+        };
+      });
     return [...base, ...custom];
-  }, [customCategories, uploads, deletedSlots, slotTextOverrides]);
+  }, [customCategories, hiddenCategoryIds, uploads, deletedSlots, slotTextOverrides, storeLoaded]);
 
   const collections = useMemo(() => {
-    const baseCols = COLLECTIONS.map((c) => ({
+    const baseCols = COLLECTIONS.filter(
+      (c) => !hiddenCollectionIds.includes(c.id)
+    ).map((c) => ({
       ...c,
+      ...(collectionOverrides[c.id] || {}),
       ...(slotTextOverrides[c.id] || {}),
       image: resolveSlotSrc(c.id, c.image),
+      isBuiltIn: true,
     }));
     return [
-      ...customCollections.map((c) => ({
-        ...c,
-        image: deletedSlots[c.id] ? "" : uploads[c.id]?.dataUrl || c.image,
-      })),
+      ...customCollections
+        .filter((c) => !hiddenCollectionIds.includes(c.id))
+        .map((c) => ({
+          ...c,
+          ...(collectionOverrides[c.id] || {}),
+          image: deletedSlots[c.id] ? "" : uploads[c.id]?.dataUrl || c.image,
+          isCustom: true,
+        })),
       ...baseCols,
     ];
-  }, [customCollections, uploads, deletedSlots, slotTextOverrides]);
+  }, [
+    customCollections,
+    collectionOverrides,
+    hiddenCollectionIds,
+    uploads,
+    deletedSlots,
+    slotTextOverrides,
+    storeLoaded,
+  ]);
 
   const siteMedia = useMemo(() => {
     return {
@@ -1342,7 +1257,12 @@ export function StoreProvider({ children }) {
       }
     });
     railCards.forEach((c) => {
-      if (c.expiresAt && c.image?.startsWith("data:")) {
+      if (
+        c.expiresAt &&
+        (c.image?.startsWith("data:") ||
+          c.image?.startsWith("/uploads/") ||
+          c.image?.startsWith("/api/media/"))
+      ) {
         records.push({
           kind: "rail",
           id: c.id,
@@ -1354,7 +1274,12 @@ export function StoreProvider({ children }) {
       }
     });
     customCategories.forEach((c) => {
-      if (c.expiresAt && c.image?.startsWith("data:")) {
+      if (
+        c.expiresAt &&
+        (c.image?.startsWith("data:") ||
+          c.image?.startsWith("/uploads/") ||
+          c.image?.startsWith("/api/media/"))
+      ) {
         records.push({
           kind: "category",
           id: c.id,
@@ -1385,6 +1310,7 @@ export function StoreProvider({ children }) {
         wishlist,
         toggleWishlist,
         isInWishlist,
+        storeLoaded,
         dbConnected,
         dbError,
         retryDatabaseConnection: () => syncLiveData(true),
@@ -1431,10 +1357,13 @@ export function StoreProvider({ children }) {
         addCustomDress,
         removeCustomDress,
         addCustomCollection,
+        editCollection,
         removeCustomCollection,
+        removeCollection: removeCustomCollection,
         customCategories,
         addCustomCategory,
         removeCustomCategory,
+        removeCategory: removeCustomCategory,
         uploadedRecords,
         expiringSoonItems,
         expiredLog,

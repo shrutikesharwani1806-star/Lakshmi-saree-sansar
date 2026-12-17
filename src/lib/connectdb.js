@@ -1,4 +1,4 @@
-import tls from "node:tls";
+import dns from "node:dns";
 import mongoose from "mongoose";
 
 let cached = global.mongoose;
@@ -15,22 +15,28 @@ async function connectDB() {
     );
   }
 
-  if (cached.conn) return cached.conn;
+  if (cached.conn && mongoose.connection.readyState === 1) {
+    return cached.conn;
+  }
 
   if (!cached.promise) {
-    const secureContext = tls.createSecureContext({
-      minVersion: "TLSv1.2",
-      maxVersion: "TLSv1.2",
-    });
+    try {
+      dns.setDefaultResultOrder("ipv4first");
+      dns.setServers(["8.8.8.8", "1.1.1.1", "8.8.4.4"]);
+    } catch {
+      // ignore
+    }
+
     cached.promise = mongoose
       .connect(MONGODB_URI, {
         bufferCommands: false,
-        serverSelectionTimeoutMS: 5000,
-        connectTimeoutMS: 5000,
-        socketTimeoutMS: 10000,
-        secureContext,
+        family: 4,
+        maxPoolSize: 10,
+        minPoolSize: 1,
+        serverSelectionTimeoutMS: 10000,
+        connectTimeoutMS: 10000,
+        socketTimeoutMS: 15000,
       })
-      .then((m) => m)
       .catch((err) => {
         cached.promise = null;
         throw err;

@@ -17,14 +17,20 @@ export default function ReviewsQrCard({
   allowCustomUrl = false,
 }) {
   const [siteUrl, setSiteUrl] = useState(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://lakshmi-saree-sansar.vercel.app"
+    (
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      "https://lakshmi-saree-sansar-mqd7.vercel.app"
+    ).replace(/\/+$/, "")
   );
   const [qrDataUrl, setQrDataUrl] = useState("");
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (typeof window !== "undefined" && window.location?.origin) {
-      setSiteUrl(window.location.origin);
+      const host = window.location.hostname;
+      if (host && host !== "localhost" && host !== "127.0.0.1") {
+        setSiteUrl(window.location.origin);
+      }
     }
   }, []);
 

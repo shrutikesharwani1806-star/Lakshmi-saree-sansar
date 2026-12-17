@@ -5,4 +5,5 @@ out/
 .env.local
 .env.*.local
 npm-debug.log*
-.lss-data/
+uploads/*
+!uploads/.gitkeep

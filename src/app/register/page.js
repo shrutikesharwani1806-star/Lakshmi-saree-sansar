@@ -34,17 +34,14 @@ export default function RegisterPage() {
       setError(res.error);
       return;
     }
-  const targetUrl = res.role === "admin" ? "/owner" : "/";
+    const targetUrl = res.role === "admin" ? "/owner" : "/";
     setSuccessNotice(
       res.role === "admin"
-        ? "Registered as Admin! Redirecting to Admin Dashboard..."
-        : "Account created! Redirecting to Lakshmi Saree Sansar..."
+        ? "Registered as Admin! Opening Owner Studio..."
+        : "Account created! Opening Lakshmi Saree Sansar..."
     );
-    if (typeof window !== "undefined") {
-      window.location.assign(targetUrl);
-    } else {
-      router.push(targetUrl);
-    }
+    router.push(targetUrl);
+    router.refresh();
   };
 
   return (

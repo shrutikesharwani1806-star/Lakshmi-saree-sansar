@@ -1,21 +1,29 @@
 import { NextResponse } from "next/server";
-import { CUSTOMER_REVIEWS } from "@/data/catalog";
 import { tryConnectDatabase } from "@/lib/mongodb";
-import { addLocalReview, listLocalReviews } from "@/lib/localFallbackDb";
 import { ensureStoreConfig } from "@/lib/storeServer";
 import Review from "@/models/Review";
 
 export const dynamic = "force-dynamic";
 
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate",
+  "CDN-Cache-Control": "no-store",
+  "Vercel-CDN-Cache-Control": "no-store",
+};
+
 export async function GET() {
   try {
     const dbStatus = await tryConnectDatabase();
     if (!dbStatus.connected) {
-      return NextResponse.json({
-        ok: true,
-        dbConnected: false,
-        reviews: listLocalReviews(),
-      });
+      return NextResponse.json(
+        {
+          ok: false,
+          dbConnected: false,
+          reviews: [],
+          error: "MongoDB database unavailable.",
+        },
+        { status: 503, headers: NO_STORE_HEADERS }
+      );
     }
 
     const [dbReviews, config] = await Promise.all([
@@ -35,17 +43,18 @@ export async function GET() {
         quote: r.quote,
       }));
 
-    const baseList = CUSTOMER_REVIEWS.filter((r) => !deletedIds.has(r.id));
-
-    return NextResponse.json({
-      ok: true,
-      dbConnected: true,
-      reviews: [...customList, ...baseList],
-    });
+    return NextResponse.json(
+      {
+        ok: true,
+        dbConnected: true,
+        reviews: customList,
+      },
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (err) {
     return NextResponse.json(
-      { ok: false, error: err.message, reviews: CUSTOMER_REVIEWS },
-      { status: 503 }
+      { ok: false, error: err.message, reviews: [] },
+      { status: 503, headers: NO_STORE_HEADERS }
     );
   }
 }
@@ -68,8 +77,15 @@ export async function POST(request) {
 
     const dbStatus = await tryConnectDatabase();
     if (!dbStatus.connected) {
-      const review = addLocalReview({ name, location, tag, rating, quote });
-      return NextResponse.json({ ok: true, dbConnected: false, review });
+      return NextResponse.json(
+        {
+          ok: false,
+          dbConnected: false,
+          error:
+            "MongoDB database is unavailable right now. Review could not be saved.",
+        },
+        { status: 503 }
+      );
     }
 
     const reviewId = `rev-${Date.now()}`;

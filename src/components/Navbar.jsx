@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   Search,
+  ShieldCheck,
   User,
   X,
 } from "lucide-react";
@@ -178,59 +179,89 @@ export default function Navbar() {
               <Search className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
 
-            {/* Top-Right Person Icon (Logged In) or Sign In Option */}
+            {/* Top-Right Quick Admin/User Controls or Sign In Option */}
             {isLoggedIn ? (
-              <div className="relative">
+              <div className="flex items-center gap-2">
+                {isAdmin && (
+                  <Link
+                    href="/owner"
+                    className="hidden items-center gap-1.5 rounded-full bg-gold-400 px-3 py-1.5 text-xs font-semibold text-maroon-950 transition hover:bg-gold-300 lg:inline-flex"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    <span>Admin Studio</span>
+                  </Link>
+                )}
+
                 <button
                   type="button"
-                  onClick={() => setUserMenuOpen((prev) => !prev)}
-                  aria-label="Account Menu"
-                  title={currentUser?.name || "Account"}
-                  className="relative flex h-9 w-9 items-center justify-center rounded-full border border-gold-400/60 bg-maroon-800 text-gold-300 transition hover:bg-gold-400 hover:text-maroon-950"
+                  onClick={async () => {
+                    await logoutUser();
+                    if (pathname?.startsWith("/owner")) {
+                      router.replace("/sign-in");
+                    }
+                  }}
+                  title="Logout"
+                  className="hidden items-center gap-1 rounded-full border border-gold-400/40 px-3 py-1.5 text-xs font-medium text-ivory-100 transition hover:border-red-300 hover:bg-red-950/60 hover:text-red-200 lg:inline-flex"
                 >
-                  <User className="h-4 w-4 sm:h-5 sm:w-5" />
-                  <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border border-maroon-950 bg-emerald-400" />
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Logout</span>
                 </button>
 
-                {userMenuOpen && (
-                  <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-gold-400/25 bg-maroon-950 p-2 shadow-royal">
-                    <div className="border-b border-gold-400/15 px-3 py-2">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-gold-300">
-                        {isAdmin ? "Signed in as Admin" : "Signed in as Customer"}
-                      </p>
-                      <p className="truncate text-sm font-medium text-ivory-50">
-                        {currentUser?.name}
-                      </p>
-                    </div>
-                    {isAdmin && (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setUserMenuOpen((prev) => !prev)}
+                    aria-label="Account Menu"
+                    title={currentUser?.name || "Account"}
+                    className="relative flex h-9 w-9 items-center justify-center rounded-full border border-gold-400/60 bg-maroon-800 text-gold-300 transition hover:bg-gold-400 hover:text-maroon-950"
+                  >
+                    <User className="h-4 w-4 sm:h-5 sm:w-5" />
+                    <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border border-maroon-950 bg-emerald-400" />
+                  </button>
+
+                  {userMenuOpen && (
+                    <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-gold-400/25 bg-maroon-950 p-2 shadow-royal">
+                      <div className="border-b border-gold-400/15 px-3 py-2">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-gold-300">
+                          {isAdmin ? "Signed in as Admin" : "Signed in as Customer"}
+                        </p>
+                        <p className="truncate text-sm font-medium text-ivory-50">
+                          {currentUser?.name}
+                        </p>
+                      </div>
+                      {isAdmin && (
+                        <Link
+                          href="/owner"
+                          onClick={() => setUserMenuOpen(false)}
+                          className="mt-1.5 block rounded-lg px-3 py-2 text-xs font-medium text-ivory-100 transition hover:bg-maroon-800 hover:text-gold-300"
+                        >
+                          Owner Admin Studio
+                        </Link>
+                      )}
                       <Link
-                        href="/owner"
+                        href="/sign-in"
                         onClick={() => setUserMenuOpen(false)}
-                        className="mt-1.5 block rounded-lg px-3 py-2 text-xs font-medium text-ivory-100 transition hover:bg-maroon-800 hover:text-gold-300"
+                        className="mt-1 block rounded-lg px-3 py-2 text-xs font-medium text-ivory-100 transition hover:bg-maroon-800 hover:text-gold-300"
                       >
-                        Owner Admin Studio
+                        Switch Account
                       </Link>
-                    )}
-                    <Link
-                      href="/sign-in"
-                      onClick={() => setUserMenuOpen(false)}
-                      className="mt-1 block rounded-lg px-3 py-2 text-xs font-medium text-ivory-100 transition hover:bg-maroon-800 hover:text-gold-300"
-                    >
-                      Switch Account
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        logoutUser();
-                      }}
-                      className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-red-200 transition hover:bg-red-950/60"
-                    >
-                      <LogOut className="h-3.5 w-3.5" />
-                      <span>Sign Out</span>
-                    </button>
-                  </div>
-                )}
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setUserMenuOpen(false);
+                          await logoutUser();
+                          if (pathname?.startsWith("/owner")) {
+                            router.replace("/sign-in");
+                          }
+                        }}
+                        className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-red-200 transition hover:bg-red-950/60"
+                      >
+                        <LogOut className="h-3.5 w-3.5" />
+                        <span>Sign Out</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             ) : (
               <Link
@@ -296,7 +327,44 @@ export default function Navbar() {
                   </Link>
                 ))}
               </div>
-              {!isLoggedIn && (
+              {isLoggedIn ? (
+                <div className="space-y-2 border-t border-gold-400/15 pt-3">
+                  <div className="flex items-center justify-between rounded-lg bg-maroon-900/60 px-3 py-2">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-gold-300">
+                        {isAdmin ? "Signed in as Admin" : "Signed in as Customer"}
+                      </p>
+                      <p className="text-xs font-medium text-ivory-100">
+                        {currentUser?.name}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setMobileOpen(false);
+                        await logoutUser();
+                        if (pathname?.startsWith("/owner")) {
+                          router.replace("/sign-in");
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-red-300/40 bg-red-950/50 px-3 py-1.5 text-xs font-semibold text-red-200"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                  {isAdmin && (
+                    <Link
+                      href="/owner"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-gold-400 py-2 text-xs font-semibold text-maroon-950"
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      <span>Owner Admin Studio</span>
+                    </Link>
+                  )}
+                </div>
+              ) : (
                 <div className="border-t border-gold-400/15 pt-3">
                   <Link
                     href="/sign-in"

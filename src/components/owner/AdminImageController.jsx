@@ -36,6 +36,7 @@ export default function AdminImageController() {
     uploadSlotImage,
     deleteImageSlot,
     editDressCard,
+    editCollection,
     updateSlotText,
   } = useStore();
 
@@ -74,6 +75,12 @@ export default function AdminImageController() {
         title: titleVal,
         subtitle: subtitleVal,
         badge: badgeVal,
+      });
+    } else if (kind === "collection") {
+      editCollection(id, {
+        title: titleVal,
+        eyebrow: subtitleVal,
+        description: descriptionVal,
       });
     } else if (kind === "slotText") {
       updateSlotText(id, {
@@ -221,7 +228,8 @@ export default function AdminImageController() {
                       />
                     </div>
                   )}
-                {activeImageAction.cardData?.kind === "dress" && (
+                {(activeImageAction.cardData?.kind === "dress" ||
+                  activeImageAction.cardData?.kind === "collection") && (
                   <div>
                     <div className="flex items-center justify-between">
                       <label className="block text-xs font-medium text-gold-300">

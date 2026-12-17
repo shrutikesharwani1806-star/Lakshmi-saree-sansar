@@ -4,6 +4,25 @@ import { generateJwt, MAX_AGE_SECONDS, verifyJwt } from "@/lib/jwt";
 export const SESSION_COOKIE = "lss_session";
 export { generateJwt, MAX_AGE_SECONDS, verifyJwt };
 
+function isHttpsRequest(request) {
+  if (!request) return false;
+  try {
+    const forwardedProto = request.headers?.get?.("x-forwarded-proto") || "";
+    if (forwardedProto) {
+      return forwardedProto.split(",")[0].trim().toLowerCase() === "https";
+    }
+    if (request.nextUrl?.protocol) {
+      return request.nextUrl.protocol === "https:";
+    }
+    if (request.url) {
+      return new URL(request.url).protocol === "https:";
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
 export function signSessionToken(payload) {
   return generateJwt(payload, MAX_AGE_SECONDS);
 }
@@ -41,23 +60,24 @@ export async function getSessionUser(request) {
   }
 }
 
-export function attachSessionCookie(response, payload, existingToken) {
+export function attachSessionCookie(response, payload, existingToken, request) {
   const token = existingToken || generateJwt(payload, MAX_AGE_SECONDS);
   response.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     maxAge: MAX_AGE_SECONDS,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttpsRequest(request),
   });
   return token;
 }
 
-export function clearSessionCookie(response) {
+export function clearSessionCookie(response, request) {
   response.cookies.set(SESSION_COOKIE, "", {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     maxAge: 0,
+    secure: isHttpsRequest(request),
   });
 }

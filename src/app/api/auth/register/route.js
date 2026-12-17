@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { tryConnectDatabase } from "@/lib/mongodb";
 import { attachSessionCookie, generateJwt, MAX_AGE_SECONDS } from "@/lib/auth";
-import { registerLocalUser } from "@/lib/localFallbackDb";
 import User from "@/models/User";
+
+export const dynamic = "force-dynamic";
 
 function normalizePhone(phone) {
   return String(phone || "").replace(/\D/g, "").slice(-10);
@@ -43,31 +44,16 @@ export async function POST(request) {
     }
 
     const dbStatus = await tryConnectDatabase();
-
     if (!dbStatus.connected) {
-      const localRes = await registerLocalUser({ name, email, phone, password });
-      if (!localRes.ok) {
-        return NextResponse.json(
-          {
-            ok: false,
-            alreadyExists: localRes.status === 409,
-            error: localRes.error,
-          },
-          { status: localRes.status || 400 }
-        );
-      }
-      const token = generateJwt(localRes.user);
-      const response = NextResponse.json({
-        ok: true,
-        dbConnected: false,
-        role: localRes.user.role,
-        user: localRes.user,
-        token,
-        tokenType: "Bearer",
-        expiresIn: MAX_AGE_SECONDS,
-      });
-      attachSessionCookie(response, localRes.user, token);
-      return response;
+      return NextResponse.json(
+        {
+          ok: false,
+          dbConnected: false,
+          error:
+            "MongoDB database is not reachable right now. Please allow your IP (or 0.0.0.0/0) in MongoDB Atlas Network Access.",
+        },
+        { status: 503 }
+      );
     }
 
     const existing = await User.findOne({
@@ -78,13 +64,14 @@ export async function POST(request) {
         {
           ok: false,
           alreadyExists: true,
-          error: "Account already exists with this email or mobile number. Please sign in instead.",
+          error:
+            "Account already exists with this email or mobile number. Please sign in instead.",
         },
         { status: 409 }
       );
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await bcrypt.hash(password, 8);
     const existingUsersCount = await User.countDocuments();
     const role = existingUsersCount === 0 ? "admin" : "user";
 
@@ -116,7 +103,7 @@ export async function POST(request) {
       tokenType: "Bearer",
       expiresIn: MAX_AGE_SECONDS,
     });
-    attachSessionCookie(response, user, token);
+    attachSessionCookie(response, user, token, request);
     return response;
   } catch (err) {
     return NextResponse.json(

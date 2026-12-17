@@ -66,10 +66,10 @@ function HeroTextContent() {
 }
 
 export default function HeroSection() {
-  const { siteMedia, isAdmin, setActiveImageAction, slotTextOverrides } =
+  const { siteMedia, storeLoaded, isAdmin, setActiveImageAction, slotTextOverrides } =
     useStore();
 
-  const heroSrc = siteMedia.hero || "/images/shop outside.jpeg";
+  const heroSrc = siteMedia.hero || (storeLoaded ? "/images/shop outside.jpeg" : "");
   const heroFocal = slotTextOverrides?.["site-hero"]?.focalPosition || "50% 24%";
   const heroLaptopFocal =
     slotTextOverrides?.["site-hero"]?.laptopFocalPosition || heroFocal;
@@ -86,17 +86,19 @@ export default function HeroSection() {
     <section className="relative overflow-hidden bg-gradient-to-br from-maroon-800 via-maroon-900 to-maroon-950 text-ivory-50">
       {/* LAPTOP & DESKTOP (lg+): Full-bleed outside shop background keeping shop name clear on top & maroon-opacity box in middle */}
       <div className="relative hidden min-h-[calc(90vh-4.5rem)] items-end justify-center pt-[22vh] pb-[5vh] lg:flex xl:pt-[24vh]">
-        <img
-          src={heroSrc}
-          alt="Lakshmi Saree Sansar Outside Showroom"
-          decoding="async"
-          fetchPriority="high"
-          style={{
-            "--lss-pos-mobile": heroFocal,
-            "--lss-pos-laptop": heroLaptopFocal,
-          }}
-          className="lss-responsive-img-pos pointer-events-none absolute inset-0 h-full w-full object-cover"
-        />
+        {heroSrc && (
+          <img
+            src={heroSrc}
+            alt="Lakshmi Saree Sansar Outside Showroom"
+            decoding="async"
+            fetchPriority="high"
+            style={{
+              "--lss-pos-mobile": heroFocal,
+              "--lss-pos-laptop": heroLaptopFocal,
+            }}
+            className="lss-responsive-img-pos pointer-events-none absolute inset-0 h-full w-full object-cover"
+          />
+        )}
 
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-maroon-950/20 to-maroon-950/60" />
 
@@ -138,11 +140,15 @@ export default function HeroSection() {
               <span>Change Cover</span>
             </button>
           )}
-          <img
-            src={heroSrc}
-            alt="Lakshmi Saree Sansar Outside Showroom"
-            className="aspect-[4/3] w-full rounded-xl object-cover object-top"
-          />
+          {heroSrc ? (
+            <img
+              src={heroSrc}
+              alt="Lakshmi Saree Sansar Outside Showroom"
+              className="aspect-[4/3] w-full rounded-xl object-cover object-top"
+            />
+          ) : (
+            <div className="aspect-[4/3] w-full rounded-xl bg-maroon-900/70" />
+          )}
           <div className="flex items-center justify-between gap-2 px-3 py-2 text-[11px] text-gold-300">
             <span className="truncate font-medium">Lakshmi Saree Sansar • Dhanpuri</span>
             <span className="shrink-0 text-ivory-200/80">10:30 AM – 9:30 PM</span>

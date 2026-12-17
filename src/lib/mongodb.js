@@ -1,25 +1,25 @@
-import tls from "node:tls";
+import dns from "node:dns";
 import mongoose from "mongoose";
-import { syncLocalDataToMongo } from "@/lib/localToMongoSync";
+
+function applyFastDns() {
+  try {
+    dns.setDefaultResultOrder("ipv4first");
+    dns.setServers(["8.8.8.8", "1.1.1.1", "8.8.4.4"]);
+  } catch {
+    // ignore in restricted environments
+  }
+}
 
 const cached =
   global._mongooseCache ||
   (global._mongooseCache = {
     conn: null,
     promise: null,
-    initialized: false,
     lastFailedAt: 0,
     lastError: "",
   });
 
-const FAILURE_COOLDOWN_MS = 10000;
-
-function getAtlasTlsContext() {
-  return tls.createSecureContext({
-    minVersion: "TLSv1.2",
-    maxVersion: "TLSv1.2",
-  });
-}
+const FAILURE_COOLDOWN_MS = 1500;
 
 export async function connectToDatabase() {
   const uri = process.env.MONGODB_URI;
@@ -32,21 +32,18 @@ export async function connectToDatabase() {
   }
 
   if (!cached.promise) {
+    applyFastDns();
     cached.promise = mongoose
       .connect(uri, {
         bufferCommands: false,
-        serverSelectionTimeoutMS: 5000,
-        connectTimeoutMS: 5000,
-        socketTimeoutMS: 10000,
-        secureContext: getAtlasTlsContext(),
+        family: 4,
+        maxPoolSize: 10,
+        minPoolSize: 1,
+        serverSelectionTimeoutMS: 10000,
+        connectTimeoutMS: 10000,
+        socketTimeoutMS: 15000,
       })
-      .then(async (mongooseInstance) => {
-        if (!cached.initialized) {
-          const healthCheck = mongoose.connection.collection("_init");
-          await healthCheck.insertOne({ initializedAt: new Date() });
-          await syncLocalDataToMongo();
-          cached.initialized = true;
-        }
+      .then((mongooseInstance) => {
         cached.lastFailedAt = 0;
         cached.lastError = "";
         return mongooseInstance;
@@ -85,4 +82,15 @@ export async function tryConnectDatabase() {
       error: err?.message || "MongoDB connection failed.",
     };
   }
+}
+
+// Pre-warm Atlas connection pool at runtime so sign-in and register respond immediately
+if (
+  typeof window === "undefined" &&
+  process.env.NEXT_PHASE !== "phase-production-build" &&
+  process.env.MONGODB_URI &&
+  !cached.conn &&
+  !cached.promise
+) {
+  connectToDatabase().catch(() => {});
 }

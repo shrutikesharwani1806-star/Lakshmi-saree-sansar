@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import ShopClient from "@/components/shop/ShopClient";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Dresses Showcase | Lakshmi Saree Sansar",
   description:

@@ -5,6 +5,63 @@ import { MessageSquarePlus, QrCode, Star, Trash2 } from "lucide-react";
 import ReviewsQrCard from "@/components/ReviewsQrCard";
 import { useStore } from "@/context/StoreContext";
 
+function ReviewCard({ item, isAdmin, onDelete, isFlowMode = false }) {
+  return (
+    <div
+      className={
+        isFlowMode
+          ? "w-[82vw] max-w-[360px] shrink-0 pr-5 sm:w-[340px] lg:w-[370px]"
+          : "h-full"
+      }
+    >
+      <div className="relative flex h-full flex-col justify-between rounded-xl border border-maroon-800/15 bg-ivory-100/75 p-5 shadow-card sm:p-6">
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-1 items-center justify-center gap-1 text-gold-600">
+              {[...Array(item.rating || 5)].map((_, idx) => (
+                <Star key={idx} className="h-4 w-4 fill-current" />
+              ))}
+            </div>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => onDelete(item.id)}
+                aria-label={`Delete review by ${item.name}`}
+                title="Admin: Delete this review"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-red-300 bg-red-50 px-2.5 py-1 text-[10px] font-semibold text-red-700 transition hover:bg-red-600 hover:text-white"
+              >
+                <Trash2 className="h-3 w-3" />
+                <span>Delete</span>
+              </button>
+            )}
+          </div>
+          <p className="mt-4 text-center font-serif text-base italic leading-relaxed text-maroon-900 sm:text-lg">
+            &ldquo;{item.quote}&rdquo;
+          </p>
+        </div>
+
+        <div className="mt-6 flex items-center justify-center gap-3 border-t border-maroon-800/10 pt-4">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-maroon-800 font-serif text-sm font-semibold text-gold-300">
+            {String(item.name || "P")
+              .split(" ")
+              .map((n) => n[0])
+              .join("")
+              .slice(0, 2)}
+          </div>
+          <div className="text-left">
+            <p className="text-sm font-semibold text-maroon-900">
+              {item.name}
+            </p>
+            <p className="text-xs text-ink-muted">
+              {item.location} • {item.tag}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function TestimonialsSection() {
   const { reviews, addReview, deleteReview, isAdmin, currentUser } = useStore();
   const [showForm, setShowForm] = useState(false);
@@ -174,58 +231,51 @@ export default function TestimonialsSection() {
           </form>
         )}
 
-        <div className="mt-[4.5vh] grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-[2vw]">
-          {reviews.map((item) => (
+        {reviews.length > 3 ? (
+          <div className="mt-[4.5vh] overflow-hidden pb-2">
             <div
-              key={item.id}
-              className="relative flex flex-col justify-between rounded-xl border border-maroon-800/15 bg-ivory-100/75 p-5 shadow-card sm:p-6"
+              style={{
+                "--lss-flow-duration": `${Math.max(24, reviews.length * 7)}s`,
+              }}
+              className="animate-lss-category-flow items-stretch"
             >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-1 items-center justify-center gap-1 text-gold-600">
-                    {[...Array(item.rating || 5)].map((_, idx) => (
-                      <Star key={idx} className="h-4 w-4 fill-current" />
-                    ))}
-                  </div>
-                  {/* Admin-only Delete Review Button */}
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => deleteReview(item.id)}
-                      aria-label={`Delete review by ${item.name}`}
-                      title="Admin: Delete this review"
-                      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-red-300 bg-red-50 px-2.5 py-1 text-[10px] font-semibold text-red-700 transition hover:bg-red-600 hover:text-white"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                      <span>Delete</span>
-                    </button>
-                  )}
-                </div>
-                <p className="mt-4 text-center font-serif text-base italic leading-relaxed text-maroon-900 sm:text-lg">
-                  &ldquo;{item.quote}&rdquo;
-                </p>
-              </div>
-
-              <div className="mt-6 flex items-center justify-center gap-3 border-t border-maroon-800/10 pt-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-maroon-800 font-serif text-sm font-semibold text-gold-300">
-                  {item.name
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")
-                    .slice(0, 2)}
-                </div>
-                <div className="text-left">
-                  <p className="text-sm font-semibold text-maroon-900">
-                    {item.name}
-                  </p>
-                  <p className="text-xs text-ink-muted">
-                    {item.location} • {item.tag}
-                  </p>
-                </div>
-              </div>
+              {[0, 1].map((dupIndex) =>
+                reviews.map((item) => (
+                  <ReviewCard
+                    key={`${dupIndex}-${item.id}`}
+                    item={item}
+                    isAdmin={isAdmin}
+                    onDelete={deleteReview}
+                    isFlowMode
+                  />
+                ))
+              )}
             </div>
-          ))}
-        </div>
+            <p className="mt-3 text-center text-[11px] font-medium text-ink-muted">
+              Showing {reviews.length} live patron reviews • Hover to pause
+            </p>
+          </div>
+        ) : reviews.length > 0 ? (
+          <div className="mt-[4.5vh] grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-[2vw]">
+            {reviews.map((item) => (
+              <ReviewCard
+                key={item.id}
+                item={item}
+                isAdmin={isAdmin}
+                onDelete={deleteReview}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="mt-[4.5vh] rounded-xl border border-maroon-800/15 bg-ivory-100/75 px-6 py-10 text-center shadow-card">
+            <p className="font-serif text-xl text-maroon-900">
+              No live customer reviews yet
+            </p>
+            <p className="mt-1 text-xs text-ink-muted">
+              Be the first patron to share your showroom experience using the button above.
+            </p>
+          </div>
+        )}
       </div>
     </section>
   );

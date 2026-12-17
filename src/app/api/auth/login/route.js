@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { tryConnectDatabase } from "@/lib/mongodb";
 import { attachSessionCookie, generateJwt, MAX_AGE_SECONDS } from "@/lib/auth";
-import { loginLocalUser } from "@/lib/localFallbackDb";
 import User from "@/models/User";
+
+export const dynamic = "force-dynamic";
 
 function normalizePhone(phone) {
   return String(phone || "").replace(/\D/g, "").slice(-10);
@@ -26,27 +27,16 @@ export async function POST(request) {
     }
 
     const dbStatus = await tryConnectDatabase();
-
     if (!dbStatus.connected) {
-      const localRes = await loginLocalUser({ identifier: raw, password });
-      if (!localRes.ok) {
-        return NextResponse.json(
-          { ok: false, error: localRes.error },
-          { status: localRes.status || 401 }
-        );
-      }
-      const token = generateJwt(localRes.user);
-      const response = NextResponse.json({
-        ok: true,
-        dbConnected: false,
-        role: localRes.user.role,
-        user: localRes.user,
-        token,
-        tokenType: "Bearer",
-        expiresIn: MAX_AGE_SECONDS,
-      });
-      attachSessionCookie(response, localRes.user, token);
-      return response;
+      return NextResponse.json(
+        {
+          ok: false,
+          dbConnected: false,
+          error:
+            "MongoDB database is not reachable right now. Please allow your IP (or 0.0.0.0/0) in MongoDB Atlas Network Access.",
+        },
+        { status: 503 }
+      );
     }
 
     const lowerEmail = raw.toLowerCase();
@@ -99,7 +89,7 @@ export async function POST(request) {
       tokenType: "Bearer",
       expiresIn: MAX_AGE_SECONDS,
     });
-    attachSessionCookie(response, user, token);
+    attachSessionCookie(response, user, token, request);
     return response;
   } catch (err) {
     return NextResponse.json(

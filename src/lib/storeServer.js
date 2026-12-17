@@ -1,8 +1,8 @@
 import {
-  CONSTANT_SLOT_IDS,
   DEFAULT_RAIL_CARDS,
   isPermanentCoverOrShopSlot,
 } from "@/data/railDefaults";
+import { deleteUploadedImageFile } from "@/lib/uploadStorage";
 import MediaSlot from "@/models/MediaSlot";
 import CustomItem from "@/models/CustomItem";
 import StoreConfig from "@/models/StoreConfig";
@@ -56,6 +56,7 @@ export async function readAndPurgeStoreState() {
       slot.expiresAt &&
       now >= slot.expiresAt
     ) {
+      await deleteUploadedImageFile(slot.dataUrl);
       newlyExpired.push({
         id: slot.slotId,
         label: slot.label || slot.slotId,
@@ -121,6 +122,7 @@ export async function readAndPurgeStoreState() {
 
     if (item.expiresAt && now >= item.expiresAt) {
       const p = item.payload || {};
+      await deleteUploadedImageFile(p.image);
       newlyExpired.push({
         id: item.itemId,
         label:
@@ -144,19 +146,6 @@ export async function readAndPurgeStoreState() {
     await CustomItem.deleteMany({ _id: { $in: expiredItemIds } });
   }
 
-  let nextRailCards = railCards;
-  if (nextRailCards.length === 0) {
-    await CustomItem.insertMany(
-      DEFAULT_RAIL_CARDS.map((card, index) => ({
-        kind: "rail",
-        itemId: card.id,
-        payload: { ...card, order: index },
-        expiresAt: null,
-      }))
-    );
-    nextRailCards = DEFAULT_RAIL_CARDS;
-  }
-
   if (newlyExpired.length > 0) {
     const nextLog = [...newlyExpired, ...(config.expiredLog || [])].slice(0, 15);
     config.expiredLog = nextLog;
@@ -170,9 +159,12 @@ export async function readAndPurgeStoreState() {
     customDresses: customDresses.reverse(),
     dressOverrides: config.dressOverrides || {},
     hiddenDressIds: config.hiddenDressIds || [],
-    railCards: nextRailCards,
+    railCards,
     customCategories,
+    hiddenCategoryIds: config.hiddenCategoryIds || [],
     customCollections: customCollections.reverse(),
+    collectionOverrides: config.collectionOverrides || {},
+    hiddenCollectionIds: config.hiddenCollectionIds || [],
     expiredLog: config.expiredLog || [],
   };
 }

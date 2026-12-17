@@ -8,6 +8,8 @@ import CustomerServicesSection from "@/components/home/CustomerServicesSection";
 import TestimonialsSection from "@/components/home/TestimonialsSection";
 import OwnerIntroSection from "@/components/home/OwnerIntroSection";
 
+export const dynamic = "force-dynamic";
+
 export default function HomePage() {
   return (
     <>

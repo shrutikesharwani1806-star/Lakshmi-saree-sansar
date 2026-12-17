@@ -1,75 +1,86 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { tryConnectDatabase } from "@/lib/mongodb";
-import { getSessionUser } from "@/lib/auth";
-import { getLocalUserInfo } from "@/lib/localFallbackDb";
+import { clearSessionCookie, getSessionUser } from "@/lib/auth";
 import User from "@/models/User";
+
+export const dynamic = "force-dynamic";
+
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate",
+  "CDN-Cache-Control": "no-store",
+  "Vercel-CDN-Cache-Control": "no-store",
+};
 
 export async function GET(request) {
   try {
     const session = await getSessionUser(request);
-    const fullCheck = request?.nextUrl?.searchParams?.get("full") === "1";
-
-    if (!session?.id && !fullCheck) {
-      return NextResponse.json({
-        ok: true,
-        dbConnected: mongoose.connection.readyState === 1 ? true : null,
-        user: null,
-        userCount: null,
-      });
-    }
-
     const dbStatus = await tryConnectDatabase();
 
     if (!dbStatus.connected) {
-      const info = getLocalUserInfo(session?.id);
-      const fallbackSessionUser =
-        info.user ||
-        (session?.id
-          ? {
-              id: session.id,
-              name: session.name,
-              email: session.email,
-              phone: session.phone,
-              role: session.role === "admin" ? "admin" : "user",
-            }
-          : null);
-      return NextResponse.json({
-        ok: true,
-        dbConnected: false,
-        error: dbStatus.error,
-        user: fallbackSessionUser,
-        userCount: info.userCount,
-      });
+      return NextResponse.json(
+        {
+          ok: false,
+          dbConnected: false,
+          error: dbStatus.error || "MongoDB database unavailable.",
+          user: null,
+          userCount: null,
+        },
+        { status: 503, headers: NO_STORE_HEADERS }
+      );
     }
 
     const userCount = await User.countDocuments();
 
     if (!session?.id) {
-      return NextResponse.json({ ok: true, dbConnected: true, user: null, userCount });
+      return NextResponse.json(
+        {
+          ok: true,
+          dbConnected: true,
+          user: null,
+          userCount,
+        },
+        { headers: NO_STORE_HEADERS }
+      );
     }
 
-    const dbUser = await User.findById(session.id).select("name email phone role");
+    const dbUser = mongoose.Types.ObjectId.isValid(session.id)
+      ? await User.findById(session.id).select("name email phone role")
+      : null;
+
     if (!dbUser) {
-      return NextResponse.json({ ok: true, dbConnected: true, user: null, userCount });
+      const response = NextResponse.json(
+        {
+          ok: true,
+          dbConnected: true,
+          user: null,
+          userCount,
+        },
+        { headers: NO_STORE_HEADERS }
+      );
+      clearSessionCookie(response, request);
+      return response;
     }
 
-    return NextResponse.json({
-      ok: true,
-      dbConnected: true,
-      userCount,
-      user: {
-        id: dbUser._id.toString(),
-        name: dbUser.name,
-        email: dbUser.email,
-        phone: dbUser.phone,
-        role: dbUser.role === "admin" ? "admin" : "user",
+    return NextResponse.json(
+      {
+        ok: true,
+        dbConnected: true,
+        userCount,
+        user: {
+          id: dbUser._id.toString(),
+          name: dbUser.name,
+          email: dbUser.email,
+          phone: dbUser.phone,
+          role: dbUser.role === "admin" ? "admin" : "user",
+        },
       },
-    });
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (err) {
     return NextResponse.json(
-      { ok: false, dbConnected: false, error: err.message, user: null, userCount: 0 },
-      { status: 503 }
+      { ok: false, dbConnected: false, error: err.message, user: null, userCount: null },
+      { status: 503, headers: NO_STORE_HEADERS }
     );
   }
 }
