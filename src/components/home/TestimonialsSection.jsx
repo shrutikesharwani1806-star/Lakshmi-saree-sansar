@@ -231,28 +231,40 @@ export default function TestimonialsSection() {
           </form>
         )}
 
+        {/* Continuous Right-to-Left Rail when > 3 reviews; Static Grid when <= 3 */}
         {reviews.length > 3 ? (
-          <div className="mt-[4.5vh] overflow-hidden pb-2">
+          <div className="relative mt-[4.5vh] overflow-hidden py-1">
             <div
               style={{
                 "--lss-flow-duration": `${Math.max(24, reviews.length * 7)}s`,
               }}
               className="animate-lss-category-flow items-stretch"
             >
-              {[0, 1].map((dupIndex) =>
-                reviews.map((item) => (
+              <div className="flex shrink-0 items-stretch">
+                {reviews.map((item) => (
                   <ReviewCard
-                    key={`${dupIndex}-${item.id}`}
+                    key={`rail-a-${item.id}`}
                     item={item}
                     isAdmin={isAdmin}
                     onDelete={deleteReview}
                     isFlowMode
                   />
-                ))
-              )}
+                ))}
+              </div>
+              <div className="flex shrink-0 items-stretch" aria-hidden="true">
+                {reviews.map((item) => (
+                  <ReviewCard
+                    key={`rail-b-${item.id}`}
+                    item={item}
+                    isAdmin={isAdmin}
+                    onDelete={deleteReview}
+                    isFlowMode
+                  />
+                ))}
+              </div>
             </div>
             <p className="mt-3 text-center text-[11px] font-medium text-ink-muted">
-              Showing {reviews.length} live patron reviews • Hover to pause
+              Showing {reviews.length} live patron reviews • Moves right to left (hover to pause)
             </p>
           </div>
         ) : reviews.length > 0 ? (
