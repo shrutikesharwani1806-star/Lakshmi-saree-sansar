@@ -7,22 +7,14 @@ import ProductCard from "@/components/ProductCard";
 import { CATEGORIES } from "@/data/catalog";
 import { useStore } from "@/context/StoreContext";
 
-const FEATURED_CATEGORY_ORDER = ["bridal-lehenga", "suits", "saree", "poshak"];
-
 export default function TopSellersSection() {
   const { dresses } = useStore();
   const [activeCategory, setActiveCategory] = useState("all");
 
   const topSellers =
     activeCategory === "all"
-      ? FEATURED_CATEGORY_ORDER.map(
-          (catId) =>
-            dresses.find((p) => p.category === catId && p.bestseller) ||
-            dresses.find((p) => p.category === catId)
-        ).filter(Boolean)
-      : dresses
-          .filter((product) => product.category === activeCategory)
-          .slice(0, 4);
+      ? dresses
+      : dresses.filter((product) => product.category === activeCategory);
 
   return (
     <section className="royal-section-py bg-maroon-900 text-ivory-50">

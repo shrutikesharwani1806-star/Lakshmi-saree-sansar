@@ -42,7 +42,7 @@ export default function Navbar() {
   ];
 
   const searchResults = query.trim()
-    ? dresses.filter((p) => matchesDressSearch(p, query)).slice(0, 6)
+    ? dresses.filter((p) => matchesDressSearch(p, query)).slice(0, 12)
     : [];
 
   const handleSearchSubmit = (e) => {

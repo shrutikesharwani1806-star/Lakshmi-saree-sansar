@@ -46,18 +46,61 @@ export default function ClothCarouselRail() {
     return () => clearInterval(timer);
   }, [paused, total, cropModal]);
 
-  const handleQuickAddFile = (file) => {
-    if (!file || !file.type.startsWith("image/")) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setCropModal({
-          src: reader.result,
-          title: "Crop & Add to Timeline Rail",
+  const autoFitRailImage = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Read error"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => resolve(reader.result);
+        img.onload = () => {
+          const w = Math.min(720, Math.max(240, img.naturalWidth || 720));
+          const h = Math.max(240, Math.round((w * (img.naturalHeight || 960)) / (img.naturalWidth || 720)));
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/jpeg", 0.78));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+  const handleQuickAddFiles = async (fileList) => {
+    const files = Array.from(fileList || []).filter((f) =>
+      f.type.startsWith("image/")
+    );
+    if (files.length === 0) return;
+    if (files.length === 1) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          setCropModal({
+            src: reader.result,
+            title: "Crop & Add to Timeline Rail",
+          });
+        }
+      };
+      reader.readAsDataURL(files[0]);
+      return;
+    }
+    for (const file of files) {
+      try {
+        const fitted = await autoFitRailImage(file);
+        const cleanTitle = file.name.replace(/\.[^/.]+$/, "").replace(/[-_]+/g, " ");
+        addRailCard({
+          badge: "New Arrival",
+          title: cleanTitle || "Showroom Highlight",
+          subtitle: "Lakshmi Saree Sansar",
+          category: "saree",
+          image: fitted,
         });
+      } catch {
+        // skip unreadable file
       }
-    };
-    reader.readAsDataURL(file);
+    }
+    setActiveIndex(total);
   };
 
   const step = (delta) => {
@@ -79,12 +122,13 @@ export default function ClothCarouselRail() {
             <label className="mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-gold-400 px-4 py-2 text-xs font-semibold text-maroon-950 shadow-sm transition hover:bg-gold-300">
               <Camera className="h-3.5 w-3.5" />
               <Plus className="h-3 w-3 -ml-0.5" />
-              <span>Add Timeline Photo</span>
+              <span>Add Timeline Photo(s)</span>
               <input
                 type="file"
                 accept="image/*"
+                multiple
                 onChange={(e) => {
-                  handleQuickAddFile(e.target.files?.[0]);
+                  handleQuickAddFiles(e.target.files);
                   e.target.value = "";
                 }}
                 className="hidden"
@@ -256,12 +300,13 @@ export default function ClothCarouselRail() {
           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-gold-400 px-3 py-1 text-[11px] font-semibold text-maroon-950 shadow-sm transition hover:bg-gold-300">
             <Camera className="h-3.5 w-3.5" />
             <Plus className="h-3 w-3 -ml-0.5" />
-            <span>Add Timeline Photo</span>
+            <span>Add Timeline Photo(s)</span>
             <input
               type="file"
               accept="image/*"
+              multiple
               onChange={(e) => {
-                handleQuickAddFile(e.target.files?.[0]);
+                handleQuickAddFiles(e.target.files);
                 e.target.value = "";
               }}
               className="hidden"

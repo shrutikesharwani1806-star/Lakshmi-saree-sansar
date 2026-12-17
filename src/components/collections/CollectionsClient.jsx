@@ -59,12 +59,10 @@ export default function CollectionsClient() {
           collections.map((col, idx) => {
             const isDark = idx % 2 === 1;
             const colCats = Array.isArray(col.categories) ? col.categories : [];
-            const items = dresses
-              .filter(
-                (p) =>
-                  p.collectionId === col.id || colCats.includes(p.category)
-              )
-              .slice(0, 4);
+            const items = dresses.filter(
+              (p) =>
+                p.collectionId === col.id || colCats.includes(p.category)
+            );
 
             return (
               <section

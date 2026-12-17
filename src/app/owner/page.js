@@ -1185,11 +1185,11 @@ export default function OwnerStudioPage() {
                     </div>
 
                     {catUploadImage && (
-                      <div className="overflow-hidden rounded-xl border border-maroon-800/20 bg-maroon-900">
+                      <div className="overflow-hidden rounded-xl border border-maroon-800/20 bg-maroon-950">
                         <img
                           src={catUploadImage}
                           alt={`${activeCatObj.name} preview`}
-                          className="h-48 w-full object-cover object-bottom"
+                          className="h-48 w-full object-contain"
                         />
                       </div>
                     )}
@@ -1859,19 +1859,53 @@ export default function OwnerStudioPage() {
                   <label className="flex flex-1 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-maroon-800/25 bg-white p-5 text-center transition hover:border-maroon-800">
                     <Upload className="h-6 w-6 text-maroon-800" />
                     <span className="mt-1.5 text-xs font-medium text-maroon-900">
-                      Choose photo &amp; open Crop Editor
+                      Choose 1 photo to Crop, or select many to upload at once
                     </span>
                     <input
                       type="file"
                       accept="image/*"
-                      onChange={(e) => {
-                        openCropperFromFile(
-                          e.target.files?.[0],
-                          "3/4",
-                          "Crop New Dress Photo",
-                          (cropped) => setDressImage(cropped)
+                      multiple
+                      onChange={async (e) => {
+                        const files = Array.from(e.target.files || []).filter((f) =>
+                          f.type.startsWith("image/")
                         );
                         e.target.value = "";
+                        if (files.length === 1) {
+                          openCropperFromFile(
+                            files[0],
+                            "3/4",
+                            "Crop New Dress Photo",
+                            (cropped) => setDressImage(cropped)
+                          );
+                        } else if (files.length > 1) {
+                          const catObj =
+                            CATEGORIES.find((c) => c.id === dressCategory) || CATEGORIES[0];
+                          for (const file of files) {
+                            try {
+                              const fitted = await autoFitImageDataUrl(file);
+                              const fileTitle = file.name
+                                .replace(/\.[^/.]+$/, "")
+                                .replace(/[-_]+/g, " ");
+                              addCustomDress({
+                                name: dressName.trim() || fileTitle || catObj.name,
+                                category: dressCategory,
+                                categoryLabel: catObj.name,
+                                collectionId: dressCollection,
+                                fabric: dressFabric,
+                                work: dressWork,
+                                occasion: dressOccasion,
+                                color: dressColor,
+                                description: dressDescription,
+                                bestseller: dressBestseller,
+                                motif: catObj.motif || "bridal",
+                                image: fitted,
+                              });
+                            } catch {
+                              // skip unreadable file
+                            }
+                          }
+                          showToast(`Uploaded ${files.length} dress photos!`);
+                        }
                       }}
                       className="hidden"
                     />
@@ -2063,7 +2097,7 @@ export default function OwnerStudioPage() {
                     <img
                       src={dressImage}
                       alt="Dress preview"
-                      className="h-full w-full object-cover object-bottom"
+                      className="h-full w-full bg-maroon-950 object-contain"
                     />
                   ) : (
                     <div className="px-6 text-center text-xs text-ivory-200/60">
