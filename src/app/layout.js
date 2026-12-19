@@ -19,12 +19,15 @@ export const viewport = {
 
 export const metadata = {
   metadataBase: new URL(siteUrl),
-  title:
-    "Lakshmi Saree Sansar | Sarees, Bridal Lehengas & Ethnic Wear in Dhanpuri, Burhar",
+  title: "Lakshmi Saree Sansar | Best Saree Shop in Burhar",
   description:
-    "Explore sarees, bridal lehengas, party wear, suits, and traditional poshaks at Lakshmi Saree Sansar in Dhanpuri, Burhar.",
+    "Explore beautiful sarees, bridal lehengas and ethnic wear at Lakshmi Saree Sansar, Shraja Mall, near NDC College, Burhar, Madhya Pradesh.",
+  robots: {
+    index: true,
+    follow: true,
+  },
   alternates: {
-    canonical: `${siteUrl}/`,
+    canonical: "https://www.lakshmisareesansar.com/",
   },
   icons: {
     icon: [{ url: "/images/logo.jpeg", type: "image/jpeg" }],
@@ -32,11 +35,11 @@ export const metadata = {
     apple: "/images/logo.jpeg",
   },
   openGraph: {
-    title: "Lakshmi Saree Sansar | Dhanpuri, Burhar",
-    description:
-      "Sarees, bridal lehengas, suits, and traditional poshaks in Dhanpuri, Burhar.",
     type: "website",
-    url: `${siteUrl}/`,
+    title: "Lakshmi Saree Sansar | Sarees & Bridal Wear",
+    description:
+      "Discover beautiful sarees and bridal collections at Lakshmi Saree Sansar, Burhar.",
+    url: "https://www.lakshmisareesansar.com/",
     siteName: "Lakshmi Saree Sansar",
     images: [
       {
@@ -49,9 +52,9 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Lakshmi Saree Sansar | Dhanpuri, Burhar",
+    title: "Lakshmi Saree Sansar | Sarees & Bridal Wear",
     description:
-      "Sarees, bridal lehengas, suits, and traditional poshaks in Dhanpuri, Burhar.",
+      "Discover beautiful sarees and bridal collections at Lakshmi Saree Sansar, Burhar.",
     images: ["/images/logo.jpeg"],
   },
 };
