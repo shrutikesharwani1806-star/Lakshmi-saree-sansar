@@ -1,6 +1,7 @@
 import "./globals.css";
 import { StoreProvider } from "@/context/StoreContext";
 import ClientAppShell from "@/components/ClientAppShell";
+import LocalBusinessSchema from "@/components/LocalBusinessSchema";
 
 const rawSiteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ||
@@ -59,34 +60,13 @@ export const metadata = {
   },
 };
 
-const clothingStoreJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "ClothingStore",
-  name: "Lakshmi Saree Sansar",
-  url: "https://www.lakshmisareesansar.com/",
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: "Shraja Mall, Near NDC College",
-    addressLocality: "Burhar",
-    addressRegion: "Madhya Pradesh",
-    postalCode: "484110",
-    addressCountry: "IN",
-  },
-};
-
 export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preload" as="image" href="/images/shop outside.jpeg" />
         <link rel="preload" as="image" href="/images/owner image.jpeg" />
-        <script
-          type="application/ld+json"
-          suppressHydrationWarning
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(clothingStoreJsonLd),
-          }}
-        />
+        <LocalBusinessSchema />
       </head>
       <body
         suppressHydrationWarning
