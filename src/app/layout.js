@@ -63,33 +63,15 @@ const clothingStoreJsonLd = {
   "@context": "https://schema.org",
   "@type": "ClothingStore",
   name: "Lakshmi Saree Sansar",
-  url: "https://lakshmisareesansar.com",
-  telephone: "8319266057",
+  url: "https://www.lakshmisareesansar.com/",
   address: {
     "@type": "PostalAddress",
-    streetAddress:
-      "lakshmi saree sansar, Near NDC College, Behind Siddharth Institute",
-    addressLocality: "Dhanpuri, Burhar",
+    streetAddress: "Shraja Mall, Near NDC College",
+    addressLocality: "Burhar",
     addressRegion: "Madhya Pradesh",
     postalCode: "484110",
     addressCountry: "IN",
   },
-  openingHoursSpecification: [
-    {
-      "@type": "OpeningHoursSpecification",
-      dayOfWeek: [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-        "Sunday",
-      ],
-      opens: "10:30",
-      closes: "21:30",
-    },
-  ],
 };
 
 export default function RootLayout({ children }) {
@@ -98,11 +80,6 @@ export default function RootLayout({ children }) {
       <head>
         <link rel="preload" as="image" href="/images/shop outside.jpeg" />
         <link rel="preload" as="image" href="/images/owner image.jpeg" />
-      </head>
-      <body
-        suppressHydrationWarning
-        className="flex min-h-screen flex-col bg-ivory-100 text-ink-dark antialiased"
-      >
         <script
           type="application/ld+json"
           suppressHydrationWarning
@@ -110,6 +87,11 @@ export default function RootLayout({ children }) {
             __html: JSON.stringify(clothingStoreJsonLd),
           }}
         />
+      </head>
+      <body
+        suppressHydrationWarning
+        className="flex min-h-screen flex-col bg-ivory-100 text-ink-dark antialiased"
+      >
         <StoreProvider>
           <ClientAppShell>{children}</ClientAppShell>
         </StoreProvider>
