@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 
 const OUTFIT_STAGES = [
@@ -295,6 +296,7 @@ function FashionDollIllustration({ outfit }) {
 export default function AnimatedDollShowcase() {
   const { dresses, categoriesList } = useStore();
   const [stageIdx, setStageIdx] = useState(0);
+  const [previewLoaded, setPreviewLoaded] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -308,6 +310,10 @@ export default function AnimatedDollShowcase() {
     dresses.find((d) => d.category === current.category && d.image)?.image ||
     categoriesList.find((c) => c.id === current.category && c.image)?.image ||
     "";
+
+  useEffect(() => {
+    setPreviewLoaded(false);
+  }, [livePhoto]);
 
   return (
     <div className="relative flex flex-col items-center justify-between overflow-hidden rounded-3xl border border-gold-400/35 bg-gradient-to-b from-maroon-800/90 via-maroon-900 to-maroon-950 p-6 text-center text-ivory-50 shadow-royal sm:p-8">
@@ -333,12 +339,28 @@ export default function AnimatedDollShowcase() {
 
         {/* Floating Mini Live Dress Preview Card (shown when owner uploaded live photo) */}
         {livePhoto && (
-          <div className="w-24 overflow-hidden rounded-xl border border-gold-400/45 bg-maroon-950 shadow-royal sm:w-28">
-            <img
-              src={livePhoto}
-              alt={current.label}
-              className="h-28 w-full object-cover object-top sm:h-36"
-            />
+          <div className="relative w-24 overflow-hidden rounded-xl border border-gold-400/45 bg-maroon-950 shadow-royal sm:w-28">
+            <div className="relative h-28 w-full sm:h-36">
+              <img
+                ref={(el) => {
+                  if (el?.complete && el.naturalWidth > 0 && !previewLoaded) {
+                    setPreviewLoaded(true);
+                  }
+                }}
+                src={livePhoto}
+                alt={current.label}
+                onLoad={() => setPreviewLoaded(true)}
+                onError={() => setPreviewLoaded(true)}
+                className={`h-full w-full object-cover object-top transition-opacity duration-300 ${
+                  previewLoaded ? "opacity-100" : "opacity-0"
+                }`}
+              />
+              {!previewLoaded && (
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-maroon-950 text-gold-300">
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                </div>
+              )}
+            </div>
             <p className="py-1 text-[10px] font-semibold uppercase tracking-wider text-gold-300 sm:py-1.5">
               {current.label}
             </p>

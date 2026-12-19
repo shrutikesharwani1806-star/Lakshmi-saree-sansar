@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Award, Camera, Crown, MapPin } from "lucide-react";
+import { ArrowRight, Award, Camera, Crown, Loader2, MapPin } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 
 function HeroTextContent() {
@@ -69,6 +70,11 @@ export default function HeroSection() {
     useStore();
 
   const heroSrc = siteMedia.hero || (storeLoaded ? "/images/shop outside.jpeg" : "");
+  const [heroImgLoaded, setHeroImgLoaded] = useState(false);
+
+  useEffect(() => {
+    setHeroImgLoaded(false);
+  }, [heroSrc]);
   const isCustomHeroUpload = Boolean(
     siteMedia.hero && siteMedia.hero !== "/images/shop outside.jpeg"
   );
@@ -91,18 +97,35 @@ export default function HeroSection() {
       <div className="relative hidden min-h-[calc(90vh-4.5rem)] items-end justify-center pt-[22vh] pb-[5vh] lg:flex xl:pt-[24vh]">
         {heroSrc && (
           <img
+            ref={(el) => {
+              if (el?.complete && el.naturalWidth > 0 && !heroImgLoaded) {
+                setHeroImgLoaded(true);
+              }
+            }}
             src={heroSrc}
             alt="Lakshmi Saree Sansar Outside Showroom"
             decoding="async"
             fetchPriority="high"
+            onLoad={() => setHeroImgLoaded(true)}
+            onError={() => setHeroImgLoaded(true)}
             style={{
               "--lss-pos-mobile": heroFocal,
               "--lss-pos-laptop": heroLaptopContain ? "50% 50%" : heroLaptopFocal,
             }}
-            className={`lss-responsive-img-pos pointer-events-none absolute inset-0 h-full w-full ${
+            className={`lss-responsive-img-pos pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-500 ${
+              heroImgLoaded ? "opacity-100" : "opacity-0"
+            } ${
               heroLaptopContain ? "bg-maroon-950 object-contain" : "object-cover"
             }`}
           />
+        )}
+        {(!heroSrc || !heroImgLoaded) && (
+          <div className="pointer-events-none absolute inset-0 flex items-start justify-center pt-10">
+            <div className="inline-flex items-center gap-2 rounded-full border border-gold-400/35 bg-maroon-950/75 px-3.5 py-1.5 text-[11px] font-medium text-gold-300">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <span>Loading cover image...</span>
+            </div>
+          </div>
         )}
 
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-maroon-950/20 to-maroon-950/60" />
@@ -146,18 +169,42 @@ export default function HeroSection() {
             </button>
           )}
           {heroSrc ? (
-            <img
-              src={heroSrc}
-              alt="Lakshmi Saree Sansar Outside Showroom"
-              style={{ objectPosition: heroFocal }}
-              className={`aspect-[4/3] w-full rounded-xl ${
-                isCustomHeroUpload
-                  ? "bg-maroon-950 object-contain"
-                  : "object-cover object-top"
-              }`}
-            />
+            <div className="relative overflow-hidden rounded-xl bg-maroon-900/70">
+              <img
+                ref={(el) => {
+                  if (el?.complete && el.naturalWidth > 0 && !heroImgLoaded) {
+                    setHeroImgLoaded(true);
+                  }
+                }}
+                src={heroSrc}
+                alt="Lakshmi Saree Sansar Outside Showroom"
+                onLoad={() => setHeroImgLoaded(true)}
+                onError={() => setHeroImgLoaded(true)}
+                style={{ objectPosition: heroFocal }}
+                className={`aspect-[4/3] w-full rounded-xl transition-opacity duration-500 ${
+                  heroImgLoaded ? "opacity-100" : "opacity-0"
+                } ${
+                  isCustomHeroUpload
+                    ? "bg-maroon-950 object-contain"
+                    : "object-cover object-top"
+                }`}
+              />
+              {!heroImgLoaded && (
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-gold-300">
+                  <Loader2 className="h-6 w-6 animate-spin" />
+                  <span className="mt-1.5 text-[10px] uppercase tracking-widest">
+                    Loading...
+                  </span>
+                </div>
+              )}
+            </div>
           ) : (
-            <div className="aspect-[4/3] w-full rounded-xl bg-maroon-900/70" />
+            <div className="flex aspect-[4/3] w-full flex-col items-center justify-center rounded-xl bg-maroon-900/70 text-gold-300">
+              <Loader2 className="h-6 w-6 animate-spin" />
+              <span className="mt-1.5 text-[10px] uppercase tracking-widest">
+                Loading...
+              </span>
+            </div>
           )}
           <div className="flex items-center justify-between gap-2 px-3 py-2 text-[11px] text-gold-300">
             <span className="truncate font-medium">Lakshmi Saree Sansar • Dhanpuri</span>

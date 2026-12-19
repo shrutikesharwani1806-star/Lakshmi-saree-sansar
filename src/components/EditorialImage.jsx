@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, Crown } from "lucide-react";
+import { Camera, Crown, Loader2 } from "lucide-react";
 import { CONSTANT_SLOT_IDS } from "@/data/railDefaults";
 import { useStore } from "@/context/StoreContext";
 
@@ -32,15 +32,27 @@ export default function EditorialImage({
   showSlotHint = true,
   priority = false,
 }) {
-  const { isOwnerLoggedIn, setActiveImageAction, slotTextOverrides } =
+  const { isOwnerLoggedIn, setActiveImageAction, slotTextOverrides, storeLoaded } =
     useStore();
   const [pressing, setPressing] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const imgRef = useRef(null);
   const timerRef = useRef(null);
   const longPressFiredRef = useRef(false);
 
   useEffect(() => {
     setImgError(false);
+    if (
+      src &&
+      imgRef.current &&
+      imgRef.current.complete &&
+      imgRef.current.naturalWidth > 0
+    ) {
+      setImgLoaded(true);
+    } else {
+      setImgLoaded(false);
+    }
   }, [src]);
 
   const isConstantSlot = Boolean(slotId && CONSTANT_SLOT_IDS.includes(slotId));
@@ -104,6 +116,26 @@ export default function EditorialImage({
       longPressFiredRef.current = false;
     }
   };
+
+  // While live store state is still fetching for a dynamic slot, show clean loader
+  if (!src && !storeLoaded && slotId && !isConstantSlot) {
+    const isDarkLoader = variant === "dark";
+    return (
+      <div
+        className={`relative flex flex-col items-center justify-center overflow-hidden ${
+          isDarkLoader
+            ? "bg-maroon-950/90 text-gold-300"
+            : "bg-ivory-200/80 text-maroon-800"
+        } ${className}`}
+      >
+        <div className="pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-br from-transparent via-gold-400/10 to-transparent" />
+        <Loader2 className="relative z-10 h-6 w-6 animate-spin" />
+        <span className="relative z-10 mt-2 text-[10px] font-medium uppercase tracking-[0.18em] opacity-80">
+          Loading...
+        </span>
+      </div>
+    );
+  }
 
   // Deleted or empty slot when Admin is signed in -> Camera Icon Add Image box
   if (!src && canAdminManage) {
@@ -174,13 +206,18 @@ export default function EditorialImage({
         } ${canAdminManage ? "select-none" : ""} ${className}`}
       >
         <img
+          ref={imgRef}
           src={src}
           alt={alt || MOTIF_TITLES[motif] || "Lakshmi Saree Sansar"}
           draggable={false}
           loading="eager"
           decoding="async"
           fetchPriority={priority ? "high" : "auto"}
-          onError={() => setImgError(true)}
+          onLoad={() => setImgLoaded(true)}
+          onError={() => {
+            setImgError(true);
+            setImgLoaded(true);
+          }}
           style={{
             "--lss-pos-mobile": savedFocalPosition || defaultImgPosition,
             "--lss-pos-laptop":
@@ -194,8 +231,25 @@ export default function EditorialImage({
                 ? "bg-maroon-950/95 object-contain md:object-cover"
                 : "bg-maroon-950/95 object-contain"
               : `object-cover ${savedFocalPosition || laptopWantsCover ? "" : imgPosition}`
-          } transition-transform duration-700 group-hover:scale-105`}
+          } transition-all duration-500 group-hover:scale-105 ${
+            imgLoaded ? "opacity-100" : "opacity-0"
+          }`}
         />
+        {!imgLoaded && (
+          <div
+            className={`pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center ${
+              variant === "dark"
+                ? "bg-maroon-950/90 text-gold-300"
+                : "bg-ivory-200/85 text-maroon-800"
+            }`}
+          >
+            <div className="absolute inset-0 animate-pulse bg-gradient-to-br from-transparent via-gold-400/10 to-transparent" />
+            <Loader2 className="relative z-10 h-6 w-6 animate-spin" />
+            <span className="relative z-10 mt-2 text-[10px] font-medium uppercase tracking-[0.18em] opacity-80">
+              Loading image...
+            </span>
+          </div>
+        )}
         {badgeText && (
           <span className="absolute left-3 top-3 rounded-full bg-maroon-950/80 px-3 py-1 text-[11px] uppercase tracking-widest text-gold-300 backdrop-blur-sm">
             {badgeText}
